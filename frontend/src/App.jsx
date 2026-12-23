@@ -93,6 +93,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [media, setMedia] = useState(null);
   const [activeMode, setActiveMode] = useState('video');
+  const [thumbMeta, setThumbMeta] = useState({ w: 0, h: 0, vertical: false });
 
   // Job & Masked Blob download state
   const [job, setJob] = useState(null);
@@ -224,6 +225,26 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Cleanly reset preview, error, and any running request when URL is cleared
+  const clearAllPreview = useCallback(() => {
+    if (analyzeAbortRef.current) analyzeAbortRef.current.abort();
+    if (pollTimerRef.current) {
+      clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+    if (blobUrlRef.current) {
+      URL.revokeObjectURL(blobUrlRef.current);
+      blobUrlRef.current = '';
+    }
+    setUrl('');
+    setMedia(null);
+    setJob(null);
+    setActiveFormatId(null);
+    setAnalyzing(false);
+    setError('');
+    setThumbMeta({ w: 0, h: 0, vertical: false });
+  }, []);
+
   const analyzeUrl = useCallback(
     async (targetUrl) => {
       const clean = (targetUrl ?? url).trim();
@@ -259,6 +280,8 @@ export default function App() {
           throw new Error(data.detail || 'Could not process this link.');
         }
         if (controller.signal.aborted) return;
+        const isShortUrl = /\/(shorts|reel|reels)\//i.test(clean) || /tiktok\.com/i.test(clean);
+        setThumbMeta({ w: 0, h: 0, vertical: isShortUrl });
         setMedia(data);
         if (data.formats?.video?.length) {
           setActiveMode('video');
@@ -320,6 +343,12 @@ export default function App() {
         });
         if (!res.ok) throw new Error('File transfer expired. Click the quality card again.');
 
+        const headerName = res.headers.get('X-Filename');
+        const resolvedName =
+          (headerName ? decodeURIComponent(headerName) : '') ||
+          filename ||
+          `${media?.title || 'Video'} (Samiul Downloader).mp4`;
+
         const blob = await res.blob();
         if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
         const localBlobUrl = URL.createObjectURL(blob);
@@ -327,7 +356,7 @@ export default function App() {
 
         const a = document.createElement('a');
         a.href = localBlobUrl;
-        a.download = filename || 'Video (Samiul Downloader).mp4';
+        a.download = resolvedName;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -339,6 +368,7 @@ export default function App() {
                 status: 'saved',
                 stage: 'Saved to your device!',
                 progress: 100,
+                filename: resolvedName,
                 blobUrl: localBlobUrl,
               }
             : prev
@@ -377,6 +407,7 @@ export default function App() {
           bitrate: option.bitrate ?? 320,
           ext: (option.ext || 'mp4').toLowerCase(),
           platform: media.platform || 'Media',
+          title: media.title || '',
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -413,7 +444,7 @@ export default function App() {
       };
 
       poll();
-      pollTimerRef.current = setInterval(poll, 1000);
+      pollTimerRef.current = setInterval(poll, 650);
     } catch (err) {
       setActiveFormatId(null);
       setJob(null);
@@ -556,11 +587,9 @@ export default function App() {
             <a href="#platforms" className="nav-link">
               Platforms
             </a>
-            {publicConfig.show_donation && (
-              <a href="#support" className="nav-link">
-                Support ❤️
-              </a>
-            )}
+            <a href="#security" className="nav-link">
+              Security
+            </a>
             {publicConfig.show_feedback && (
               <a href="#feedback" className="nav-link">
                 Feedback
@@ -669,7 +698,12 @@ export default function App() {
                       }
                     }}
                     onChange={(e) => {
-                      setUrl(e.target.value);
+                      const val = e.target.value;
+                      if (!val.trim()) {
+                        clearAllPreview();
+                        return;
+                      }
+                      setUrl(val);
                       if (error) setError('');
                     }}
                     placeholder={placeholder}
@@ -684,11 +718,10 @@ export default function App() {
                         type="button"
                         className="well-btn clear"
                         onClick={() => {
-                          setUrl('');
-                          setError('');
+                          clearAllPreview();
                           inputRef.current?.focus();
                         }}
-                        title="Clear URL"
+                        title="Clear URL & Preview"
                         aria-label="Clear URL"
                       >
                         <X size={15} />
@@ -758,18 +791,46 @@ export default function App() {
             </div>
           </div>
 
-          {/* Media Result Card */}
+          {/* Media Result Card — Smart 9:16 & 16:9 Preview, Zero Duplicate Thumbnails */}
           {media && (
             <div className="result-panel" id="results">
-              <div className="media-header">
-                <div className="thumb-box">
-                  {media.thumbnail && (
-                    <img src={media.thumbnail} alt={media.title} referrerPolicy="no-referrer" />
-                  )}
-                  {media.duration_string && (
-                    <span className="duration-badge">{media.duration_string}</span>
-                  )}
-                </div>
+              <div
+                className="media-header"
+                style={activeMode === 'thumbnail' ? { gridTemplateColumns: '1fr' } : undefined}
+              >
+                {activeMode !== 'thumbnail' && (
+                  <div className={`thumb-box ${thumbMeta.vertical ? 'vertical' : ''}`}>
+                    {media.thumbnail && (
+                      <img
+                        src={media.thumbnail}
+                        alt={media.title}
+                        referrerPolicy="no-referrer"
+                        onLoad={(e) => {
+                          const nw = e.currentTarget.naturalWidth;
+                          const nh = e.currentTarget.naturalHeight;
+                          if (nw && nh) {
+                            setThumbMeta((prev) => ({
+                              w: nw,
+                              h: nh,
+                              vertical: nh > nw || prev.vertical,
+                            }));
+                          }
+                        }}
+                        onError={(e) => {
+                          if (e.currentTarget.src.includes('maxresdefault.jpg')) {
+                            e.currentTarget.src = e.currentTarget.src.replace(
+                              'maxresdefault.jpg',
+                              'hqdefault.jpg'
+                            );
+                          }
+                        }}
+                      />
+                    )}
+                    {media.duration_string && (
+                      <span className="duration-badge">{media.duration_string}</span>
+                    )}
+                  </div>
+                )}
 
                 <div className="media-info">
                   <div>
@@ -861,22 +922,18 @@ export default function App() {
                       gap: 16,
                     }}
                   >
-                    <div
-                      style={{
-                        position: 'relative',
-                        width: '100%',
-                        aspectRatio: '16 / 9',
-                        borderRadius: 16,
-                        overflow: 'hidden',
-                        background: '#05070B',
-                        border: '1px solid var(--border-strong)',
-                        boxShadow: '0 20px 50px -20px rgba(0,0,0,0.8)',
-                      }}
-                    >
+                    <div className="hd-cover-stage">
                       <img
                         src={media.thumbnail}
                         alt={`${media.title} HD Thumbnail Preview`}
                         referrerPolicy="no-referrer"
+                        onLoad={(e) => {
+                          const nw = e.currentTarget.naturalWidth;
+                          const nh = e.currentTarget.naturalHeight;
+                          if (nw && nh) {
+                            setThumbMeta({ w: nw, h: nh, vertical: nh > nw });
+                          }
+                        }}
                         onError={(e) => {
                           if (e.currentTarget.src.includes('maxresdefault.jpg')) {
                             e.currentTarget.src = e.currentTarget.src.replace(
@@ -884,12 +941,6 @@ export default function App() {
                               'hqdefault.jpg'
                             );
                           }
-                        }}
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover',
-                          display: 'block',
                         }}
                       />
                       <span
@@ -899,7 +950,7 @@ export default function App() {
                           left: 12,
                           padding: '5px 12px',
                           borderRadius: 999,
-                          background: 'rgba(6, 7, 10, 0.82)',
+                          background: 'rgba(6, 7, 10, 0.84)',
                           backdropFilter: 'blur(10px)',
                           border: '1px solid rgba(16, 185, 129, 0.45)',
                           color: '#34D399',
@@ -908,7 +959,9 @@ export default function App() {
                           fontWeight: 700,
                         }}
                       >
-                        HD COVER PREVIEW · {media.platform}
+                        {thumbMeta.w && thumbMeta.h
+                          ? `${thumbMeta.w} × ${thumbMeta.h} ${thumbMeta.vertical ? '· 9:16 VERTICAL' : '· HD'}`
+                          : `HD COVER · ${media.platform}`}
                       </span>
                     </div>
 
@@ -1109,7 +1162,10 @@ export default function App() {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
               >
-                <span className="platform-icon-box" style={{ backgroundColor: p.color }}>
+                <span
+                  className="platform-icon-box"
+                  style={{ background: p.bg || p.color }}
+                >
                   <PlatformIcon id={p.id} size={20} />
                 </span>
                 <div>
@@ -1164,54 +1220,6 @@ export default function App() {
             </div>
           </div>
         </section>
-
-        {/* Heartfelt Bilingual Donation / Support Section (Admin Controllable) */}
-        {publicConfig.show_donation && (
-          <section className="section" id="support">
-            <div className="donation-card">
-              <div>
-                <span className="donation-pill">
-                  <Heart size={14} fill="currentColor" />
-                  <span>Support the Creator · সম্পূর্ণ ঐচ্ছিক</span>
-                </span>
-                <h2 className="donation-title">{publicConfig.donation_title}</h2>
-                <p className="donation-msg">{publicConfig.donation_message}</p>
-              </div>
-
-              <div className="pay-list">
-                {(publicConfig.donation_methods || []).map((m) => (
-                  <div key={m.id} className="pay-card">
-                    <div className="pay-left">
-                      <span className="pay-bar" style={{ backgroundColor: m.color || '#10B981' }} />
-                      <div>
-                        <div className="pay-label">{m.label}</div>
-                        <div className="pay-num">{m.number}</div>
-                        {m.note && <div className="pay-note">{m.note}</div>}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      className={`copy-btn ${copiedId === m.id ? 'copied' : ''}`}
-                      onClick={() => handleCopyNumber(m.id, m.number)}
-                    >
-                      {copiedId === m.id ? (
-                        <>
-                          <Check size={14} />
-                          <span>Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy size={14} />
-                          <span>Copy</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
 
         {/* Interactive 5-Star Rating & Feedback */}
         {publicConfig.show_feedback && (

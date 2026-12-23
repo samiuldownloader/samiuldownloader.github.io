@@ -33,7 +33,8 @@ export const PLATFORMS = [
     id: 'tiktok',
     name: 'TikTok',
     tag: 'No Watermark HD',
-    color: '#00D4C8',
+    color: '#00F2EA',
+    bg: 'linear-gradient(135deg, #111827 0%, #0F172A 60%, #1E293B 100%)',
     hosts: ['tiktok.com', 'vm.tiktok.com', 'vt.tiktok.com'],
     example: 'https://www.tiktok.com/@user/video/...',
   },
@@ -42,6 +43,7 @@ export const PLATFORMS = [
     name: 'Instagram',
     tag: 'Reels & Stories',
     color: '#E1306C',
+    bg: 'linear-gradient(135deg, #F58529 0%, #DD2A7B 48%, #8134AF 78%, #515BD4 100%)',
     hosts: ['instagram.com', 'instagr.am'],
     example: 'https://www.instagram.com/reel/...',
   },
@@ -112,15 +114,10 @@ export const PLATFORMS = [
 ];
 
 export const DEFAULT_PUBLIC_CONFIG = {
-  show_donation: true,
-  donation_title: 'আপনার ভালোবাসা ও সাপোর্টেই আমাদের পথচলা ❤️',
-  donation_message:
-    'এই ওয়েবসাইটটি সবার জন্য সম্পূর্ণ ফ্রি এবং বিজ্ঞাপনমুক্ত রাখতে প্রতি মাসে হাই-স্পিড সার্ভার ও রক্ষণাবেক্ষণ খরচ বহন করতে হয়। কোনো বিরক্তিকর অ্যাড ছাড়াই যাতে আপনারা আজীবন ৪কে কোয়ালিটিতে ফ্রি ডাউনলোড করতে পারেন, তাই আপনার সামান্য ভালোবাসা ও ডোনেশন আমাকে আরও নতুন অসাধারণ ফিচার বানাতে দারুণভাবে অনুপ্রাণিত করবে!',
-  donation_methods: [
-    { id: 'bkash', label: 'bKash (Personal)', number: '01700-000000', note: 'Send Money', color: '#E2136E' },
-    { id: 'nagad', label: 'Nagad (Personal)', number: '01800-000000', note: 'Send Money', color: '#F6921E' },
-    { id: 'rocket', label: 'Rocket (Personal)', number: '01900-000000', note: 'Send Money', color: '#8C3494' },
-  ],
+  show_donation: false,
+  donation_title: '',
+  donation_message: '',
+  donation_methods: [],
   show_feedback: true,
   show_coming_soon: true,
   announcement_text: '',
