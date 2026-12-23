@@ -3,8 +3,8 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  // Relative base ensures assets work cleanly on both GitHub Pages subpaths and custom domains
-  base: './',
+  // Root base ensures assets work seamlessly from / and dedicated SEO subpages (/youtube-video-downloader/, etc.)
+  base: '/',
   server: {
     port: 5173,
     proxy: {
