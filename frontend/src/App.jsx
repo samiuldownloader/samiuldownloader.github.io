@@ -578,6 +578,22 @@ export default function App() {
     [authedFetch]
   );
 
+  // Always place BEST PICK (#1 recommended) first, followed by highest resolution descending
+  // (Must stay above any conditional return so React hook order is identical when toggling Admin CRM!)
+  const activeOptions = useMemo(() => {
+    if (!media) return [];
+    const list = [...(media.formats?.[activeMode] || [])];
+    list.sort((a, b) => {
+      if (Boolean(b.recommended) !== Boolean(a.recommended)) {
+        return b.recommended ? 1 : -1;
+      }
+      const ha = Number(a.height || a.bitrate || 0);
+      const hb = Number(b.height || b.bitrate || 0);
+      return hb - ha;
+    });
+    return list;
+  }, [media, activeMode]);
+
   // Hidden Admin Vault View
   if (adminOpen) {
     return (
@@ -593,20 +609,6 @@ export default function App() {
     );
   }
 
-  // Always place BEST PICK (#1 recommended) first, followed by highest resolution descending
-  const activeOptions = useMemo(() => {
-    if (!media) return [];
-    const list = [...(media.formats?.[activeMode] || [])];
-    list.sort((a, b) => {
-      if (Boolean(b.recommended) !== Boolean(a.recommended)) {
-        return b.recommended ? 1 : -1;
-      }
-      const ha = Number(a.height || a.bitrate || 0);
-      const hb = Number(b.height || b.bitrate || 0);
-      return hb - ha;
-    });
-    return list;
-  }, [media, activeMode]);
   const ratingAvg = publicConfig.rating_summary?.average ?? 4.9;
   const ratingCount = publicConfig.rating_summary?.count ?? 0;
   const heroPlatforms = PLATFORMS.filter((p) => HERO_DOCK_IDS.includes(p.id));
