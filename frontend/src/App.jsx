@@ -359,6 +359,12 @@ export default function App() {
         if (data.notice) {
           setError(data.notice);
         }
+        setTimeout(() => {
+          const el = document.getElementById('results');
+          if (el && window.innerWidth <= 960) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        }, 120);
       } catch (err) {
         if (err?.name === 'AbortError') return;
         const msg = err?.message || 'Unable to analyze this link.';
@@ -587,10 +593,24 @@ export default function App() {
     );
   }
 
-  const activeOptions = media ? media.formats?.[activeMode] || [] : [];
+  // Always place BEST PICK (#1 recommended) first, followed by highest resolution descending
+  const activeOptions = useMemo(() => {
+    if (!media) return [];
+    const list = [...(media.formats?.[activeMode] || [])];
+    list.sort((a, b) => {
+      if (Boolean(b.recommended) !== Boolean(a.recommended)) {
+        return b.recommended ? 1 : -1;
+      }
+      const ha = Number(a.height || a.bitrate || 0);
+      const hb = Number(b.height || b.bitrate || 0);
+      return hb - ha;
+    });
+    return list;
+  }, [media, activeMode]);
   const ratingAvg = publicConfig.rating_summary?.average ?? 4.9;
   const ratingCount = publicConfig.rating_summary?.count ?? 0;
   const heroPlatforms = PLATFORMS.filter((p) => HERO_DOCK_IDS.includes(p.id));
+  const hideDockForResult = Boolean(media || analyzing);
 
   return (
     <div className="app-shell">
@@ -847,33 +867,46 @@ export default function App() {
               </div>
             </div>
 
-            {/* 6 Primary 3D Gel Frosted-Glass Icons Dock right below Console */}
-            <div className="hero-gel-dock" aria-label="Quick Platform Selector">
-              {heroPlatforms.map((p) => {
-                const seoKey = PLATFORM_TO_SEO_KEY[p.id];
-                const isActive = seoPage.platformId === p.id;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className={`dock-icon-btn ${isActive ? 'active' : ''}`}
-                    title={`${p.name} — ${p.tag}`}
-                    aria-label={`${p.name} Downloader`}
-                    onClick={() => {
-                      if (seoKey) {
-                        navigateSeoPage(seoKey, { focusInput: true });
-                      } else {
-                        setPlaceholder(p.example);
-                        inputRef.current?.focus();
-                      }
-                    }}
-                  >
-                    <GelPlatformTile id={p.id} size={58} />
-                    <span className="dock-icon-label">{p.name}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {/* 6 Primary 3D Gel Frosted-Glass Icons Dock — hidden while analyzing or showing video results so preview appears immediately! */}
+            {!hideDockForResult && (
+              <div className="hero-gel-dock" aria-label="Quick Platform Selector">
+                {heroPlatforms.map((p) => {
+                  const seoKey = PLATFORM_TO_SEO_KEY[p.id];
+                  const isActive = seoPage.platformId === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={`dock-icon-btn ${isActive ? 'active' : ''}`}
+                      title={`${p.name} — ${p.tag}`}
+                      aria-label={`${p.name} Downloader`}
+                      onClick={() => {
+                        if (seoKey) {
+                          navigateSeoPage(seoKey, { focusInput: true });
+                        } else {
+                          setPlaceholder(p.example);
+                          inputRef.current?.focus();
+                        }
+                      }}
+                    >
+                      <GelPlatformTile id={p.id} size={58} />
+                      <span className="dock-icon-label">{p.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Instant sleek skeleton while analyzing (replaces icons immediately so mobile never feels empty) */}
+            {analyzing && !media && (
+              <div className="analyzing-card" role="status" aria-live="polite">
+                <Loader2 size={20} className="spin" />
+                <div>
+                  <strong>Analyzing link in studio quality...</strong>
+                  <span>Detecting 4K / HD formats &amp; original title</span>
+                </div>
+              </div>
+            )}
 
             {/* Media Analysis Result Panel (Smart 9:16 + 16:9 & Zero Duplicate HD Thumbnail) */}
             {media && (
@@ -1059,34 +1092,32 @@ export default function App() {
                             onClick={() => startFormatDownload(opt)}
                           >
                             <div className="quality-top">
-                              <span className="quality-res">{opt.label}</span>
+                              <div className="quality-res-wrap">
+                                <span className="quality-res">{opt.label}</span>
+                                {opt.recommended && (
+                                  <span className="best-tag">
+                                    <Crown size={11} />
+                                    BEST
+                                  </span>
+                                )}
+                              </div>
                               <span className="ext-chip">
                                 {opt.fps ? `${opt.fps}fps · ` : ''}
                                 {opt.ext}
                               </span>
                             </div>
 
-                            <div className="quality-meta">
-                              <span>{opt.badge}</span>
-                              <span className="mono">{opt.size_text}</span>
-                            </div>
-
-                            <div className="quality-foot">
-                              {opt.recommended ? (
-                                <span className="best-tag">
-                                  <Crown size={12} />
-                                  BEST PICK
-                                </span>
-                              ) : (
-                                <span className="fast-tag">Fast Save</span>
-                              )}
+                            <div className="quality-bottom">
+                              <span className="quality-meta-inline">
+                                {opt.badge} · <span className="mono">{opt.size_text}</span>
+                              </span>
                               <span className="save-pill">
                                 {isBusy ? (
-                                  <Loader2 size={14} className="spin" />
+                                  <Loader2 size={13} className="spin" />
                                 ) : (
-                                  <Download size={14} />
+                                  <Download size={13} />
                                 )}
-                                <span>{isBusy ? 'Working' : 'Save'}</span>
+                                <span>{isBusy ? '...' : 'Save'}</span>
                               </span>
                             </div>
                           </button>
