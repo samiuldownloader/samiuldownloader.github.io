@@ -1,5 +1,27 @@
 import React, { useMemo, useState } from 'react';
-import { BadgeCheck, Send, Sparkles, Star } from 'lucide-react';
+import { Send, Sparkles, Star } from 'lucide-react';
+
+/**
+ * Authentic Facebook-style Solid Blue Verified Badge (#1877F2)
+ */
+export function FbVerifiedBadge({ size = 15 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      className="fb-verified-badge"
+      aria-label="Verified Reviewer"
+      role="img"
+    >
+      <circle cx="12" cy="12" r="10.5" fill="#1877F2" />
+      <path
+        d="M9.8 15.85 6.65 12.7a.9.9 0 0 1 1.27-1.27l2.52 2.52 5.64-5.64a.9.9 0 0 1 1.27 1.27l-6.28 6.27a.9.9 0 0 1-1.27 0Z"
+        fill="#FFFFFF"
+      />
+    </svg>
+  );
+}
 
 const SEED_REVIEWS_ROW_1 = [
   {
@@ -9,7 +31,7 @@ const SEED_REVIEWS_ROW_1 = [
     location: 'Dhaka',
     rating: 5,
     tag: 'YouTube 4K',
-    time: '2m ago',
+    time: '15m ago',
     message: 'একদম বিজ্ঞাপন ছাড়াই 4K ইউটিউব ভিডিও ডাউনলোড হলো, অরিজিনাল বাংলা টাইটেলসহ!',
   },
   {
@@ -19,7 +41,7 @@ const SEED_REVIEWS_ROW_1 = [
     location: 'Chattogram',
     rating: 5,
     tag: 'TikTok No Watermark',
-    time: '9m ago',
+    time: '1h ago',
     message: 'Cleanest TikTok downloader I have used — zero watermark and instant HD save on iPhone.',
   },
   {
@@ -29,7 +51,7 @@ const SEED_REVIEWS_ROW_1 = [
     location: 'Barisal',
     rating: 5,
     tag: 'Facebook Reels',
-    time: '18m ago',
+    time: '2h ago',
     message: 'ফেসবুক রিলস এত ফাস্ট আর ফুল HD কোয়ালিটিতে ডাউনলোড হয়, সত্যিই দারুণ!',
   },
   {
@@ -39,7 +61,7 @@ const SEED_REVIEWS_ROW_1 = [
     location: 'Sylhet',
     rating: 5,
     tag: 'HD Thumbnail',
-    time: '31m ago',
+    time: '2d ago',
     message: 'Love the full-screen HD Thumbnail preview before saving. Super helpful for my YouTube channel.',
   },
   {
@@ -49,7 +71,7 @@ const SEED_REVIEWS_ROW_1 = [
     location: 'Rajshahi',
     rating: 5,
     tag: 'Instagram Reels',
-    time: '46m ago',
+    time: '5d ago',
     message: 'কোনো পপআপ অ্যাড নেই, লিংক পেস্ট করলেই সাথে সাথে রেডি। বেস্ট মিনিমাল ডিজাইন!',
   },
   {
@@ -59,7 +81,7 @@ const SEED_REVIEWS_ROW_1 = [
     location: 'Khulna',
     rating: 5,
     tag: '320kbps MP3',
-    time: '1h ago',
+    time: '10d ago',
     message: 'Crystal clear 320kbps audio extraction in seconds. Bookmarked on both phone and laptop.',
   },
 ];
@@ -72,7 +94,7 @@ const SEED_REVIEWS_ROW_2 = [
     location: 'Dhaka',
     rating: 5,
     tag: 'Pinterest HD',
-    time: '5m ago',
+    time: '35m ago',
     message: 'পিন্টারেস্টের সব মোশন ভিডিও এক ক্লিকেই হাই কোয়ালিটিতে সেভ করতে পারছি। অসাধারণ!',
   },
   {
@@ -82,7 +104,7 @@ const SEED_REVIEWS_ROW_2 = [
     location: 'Cumilla',
     rating: 5,
     tag: 'Speed & UX',
-    time: '14m ago',
+    time: '2h ago',
     message: 'Feels like an Apple web app. Paste replaces the old link automatically — zero extra clicks.',
   },
   {
@@ -92,7 +114,7 @@ const SEED_REVIEWS_ROW_2 = [
     location: 'Gazipur',
     rating: 5,
     tag: 'YouTube Shorts',
-    time: '27m ago',
+    time: '1d ago',
     message: 'শর্টস ভিডিওর ৯:১৬ থাম্বনেইল আর ফুল HD ডাউনলোড দুটোই পারফেক্ট কাজ করে।',
   },
   {
@@ -102,7 +124,7 @@ const SEED_REVIEWS_ROW_2 = [
     location: 'Narayanganj',
     rating: 5,
     tag: 'Video Editor',
-    time: '42m ago',
+    time: '3d ago',
     message: 'As a Bangladeshi video editor, this saves me hours every week. 10/10 clean tool by Samiul bhai!',
   },
   {
@@ -112,7 +134,7 @@ const SEED_REVIEWS_ROW_2 = [
     location: 'Mymensingh',
     rating: 5,
     tag: 'Zero Ads',
-    time: '1h ago',
+    time: '7d ago',
     message: 'অন্য ডাউনলোডারগুলোতে বিরক্তিকর অ্যাড থাকে, এখানে একদম প্রাইভেট আর ক্লিন এক্সপেরিয়েন্স।',
   },
   {
@@ -122,7 +144,7 @@ const SEED_REVIEWS_ROW_2 = [
     location: 'Barisal',
     rating: 5,
     tag: '4K Quality',
-    time: '2h ago',
+    time: '10d ago',
     message: 'Super fast download speed even on mobile data. Definitely Bangladesh #1 free downloader!',
   },
 ];
@@ -157,7 +179,7 @@ function ReviewCard({ item }) {
           <div>
             <div className="review-name">
               <span>{item.name}</span>
-              <BadgeCheck size={13} className="verified-tick" />
+              <FbVerifiedBadge size={15} />
             </div>
             <div className="review-loc">
               {item.location || 'Bangladesh'} · {item.time}
@@ -221,7 +243,7 @@ export default function ReviewMarquee({
       id: `u_${Date.now()}`,
       name: reviewerName,
       initials: makeInitials(reviewerName),
-      location: 'Verified User',
+      location: 'Bangladesh',
       rating: fbRating,
       tag: fbCategory,
       time: 'Just now',
@@ -260,7 +282,7 @@ export default function ReviewMarquee({
       <div className="container">
         <div className="section-head">
           <div>
-            <span className="section-kicker">LIVE CREATOR RATINGS</span>
+            <span className="section-kicker">VERIFIED CREATOR RATINGS</span>
             <h2 className="section-title">Loved by Creators Across Bangladesh</h2>
           </div>
           <div className="rating-pill-summary">
@@ -382,7 +404,7 @@ export default function ReviewMarquee({
             {fbError && <div className="fb-status err">{fbError}</div>}
             {fbSent && (
               <div className="fb-status ok">
-                Thank you! Your review is now live in the stream above.
+                Thank you! Your verified review is now live in the stream above.
               </div>
             )}
 

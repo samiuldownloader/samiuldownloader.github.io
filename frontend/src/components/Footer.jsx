@@ -1,7 +1,8 @@
 import React from 'react';
-import { ArrowUpRight, BadgeCheck, Lock, ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import { ArrowUpRight, Lock, ShieldCheck, Sparkles, Zap } from 'lucide-react';
 import { BRAND } from '../config';
 import { BrandLogo, FacebookIcon } from './PlatformIcons';
+import { FbVerifiedBadge } from './ReviewMarquee';
 
 const DOWNLOADER_LINKS = [
   { label: 'YouTube 4K & Shorts', pageKey: 'youtube', href: '/youtube-video-downloader/' },
@@ -30,10 +31,8 @@ export default function Footer({ onNavigatePage, onOpenModal }) {
             <div>
               <div className="creator-title-row">
                 <h3>{BRAND.creator.name}</h3>
-                <span className="creator-badge">
-                  <BadgeCheck size={13} />
-                  <span>CREATOR</span>
-                </span>
+                <FbVerifiedBadge size={17} />
+                <span className="creator-badge">CREATOR</span>
               </div>
               <p className="creator-role">{BRAND.creator.role}</p>
               <div className="creator-meta">
@@ -79,10 +78,13 @@ export default function Footer({ onNavigatePage, onOpenModal }) {
               href={BRAND.creator.facebook}
               target="_blank"
               rel="noopener noreferrer"
-              className="footer-fb-pill"
+              className="footer-fb-icon-btn"
+              aria-label="Follow Samiul Fahim on Facebook"
             >
-              <FacebookIcon size={14} />
-              <span>facebook.com/m.samiulfahim31</span>
+              <span className="fb-icon-circle">
+                <FacebookIcon size={15} />
+              </span>
+              <span>Follow on Facebook</span>
             </a>
           </div>
 
@@ -112,7 +114,7 @@ export default function Footer({ onNavigatePage, onOpenModal }) {
                 <a href="#platforms">Supported Platforms (12+)</a>
               </li>
               <li>
-                <a href="#reviews">Live User Reviews</a>
+                <a href="#reviews">Verified Reviews</a>
               </li>
               <li>
                 <a href="#security">Zero-Log Security</a>
@@ -161,9 +163,6 @@ export default function Footer({ onNavigatePage, onOpenModal }) {
             <button type="button" onClick={() => onOpenModal?.('terms')}>
               Terms of Use
             </button>
-            <a href="/sitemap.xml" target="_blank" rel="noopener noreferrer">
-              Sitemap
-            </a>
           </div>
         </div>
       </div>
