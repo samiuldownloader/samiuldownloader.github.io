@@ -2,19 +2,16 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   ArrowRight,
-  BadgeCheck,
   Bot,
-  Check,
   CheckCircle2,
+  ChevronDown,
   Clipboard,
-  Copy,
   Crown,
   Download,
   ExternalLink,
   EyeOff,
   Film,
   Flame,
-  Heart,
   Image as ImageIcon,
   KeyRound,
   Layers,
@@ -24,14 +21,11 @@ import {
   Moon,
   Music,
   Scissors,
-  Send,
   ShieldCheck,
   Sparkles,
-  Star,
   Sun,
   Wand2,
   X,
-  Zap,
 } from 'lucide-react';
 import {
   BRAND,
@@ -40,11 +34,31 @@ import {
   getApiBaseUrl,
 } from './config';
 import { detectPlatform, formatViews, isValidHttpUrl } from './utils/platform';
-import { BrandLogo, FacebookIcon, PlatformIcon } from './components/PlatformIcons';
+import {
+  BrandLogo,
+  FacebookIcon,
+  GelPlatformTile,
+} from './components/PlatformIcons';
+import SilkCanvas from './components/SilkCanvas';
+import ReviewMarquee from './components/ReviewMarquee';
+import Footer from './components/Footer';
 import AdminVault from './components/AdminVault';
+import {
+  SEO_PAGES,
+  SITE_ORIGIN,
+  resolveSeoPageFromPathname,
+} from './data/seoPages';
 
-const THEME_KEY = 'samiul_dl_theme_v4';
+const THEME_KEY = 'samiul_dl_theme_v6';
 const SECRET_ADMIN_HASH = '#/samiul-admin';
+const HERO_DOCK_IDS = ['youtube', 'facebook', 'tiktok', 'instagram', 'pinterest', 'x'];
+const PLATFORM_TO_SEO_KEY = {
+  youtube: 'youtube',
+  facebook: 'facebook',
+  tiktok: 'tiktok',
+  instagram: 'instagram',
+  pinterest: 'pinterest',
+};
 
 function injectGoogleAnalytics(gaId) {
   if (!gaId || !/^G-[A-Z0-9]+$/i.test(gaId.trim())) return;
@@ -75,20 +89,28 @@ export default function App() {
     }
   });
 
+  const [seoPage, setSeoPage] = useState(() =>
+    resolveSeoPageFromPathname(window.location.pathname)
+  );
+  const [openFaq, setOpenFaq] = useState(0);
+
   const [apiBase, setApiBase] = useState(() => getApiBaseUrl());
   const [publicConfig, setPublicConfig] = useState(DEFAULT_PUBLIC_CONFIG);
   const [adminOpen, setAdminOpen] = useState(
     () => window.location.hash === SECRET_ADMIN_HASH
   );
 
-  // Ephemeral signed handshake token (blocks external hotlinking of the backend API)
+  // Ephemeral signed handshake token
   const sessionTokenRef = useRef('');
   const analyzeAbortRef = useRef(null);
   const logoTapsRef = useRef({ count: 0, last: 0 });
+  const consoleRef = useRef(null);
 
   // Downloader state
   const [url, setUrl] = useState('');
-  const [placeholder, setPlaceholder] = useState('Paste video link here...');
+  const [placeholder, setPlaceholder] = useState(() =>
+    resolveSeoPageFromPathname(window.location.pathname).placeholder
+  );
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState('');
   const [media, setMedia] = useState(null);
@@ -103,33 +125,66 @@ export default function App() {
   const pollTimerRef = useRef(null);
   const inputRef = useRef(null);
 
-  // Donation copy feedback
-  const [copiedId, setCopiedId] = useState('');
-
-  // Feedback & 5-Star Rating state
-  const [fbRating, setFbRating] = useState(5);
-  const [fbHover, setFbHover] = useState(0);
-  const [fbCategory, setFbCategory] = useState('4K Quality');
-  const [fbName, setFbName] = useState('');
-  const [fbMessage, setFbMessage] = useState('');
-  const [fbSending, setFbSending] = useState(false);
-  const [fbSent, setFbSent] = useState(false);
-  const [fbError, setFbError] = useState('');
-
   const [modal, setModal] = useState(null);
 
   const detectedPlatform = useMemo(() => detectPlatform(url), [url]);
   const urlIsValid = useMemo(() => isValidHttpUrl(url), [url]);
   const apiUrl = useCallback((path) => `${apiBase}${path}`, [apiBase]);
 
+  // Apply theme attribute & meta theme-color
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'light' ? '#F6F7FA' : '#0A0B10');
+    }
     try {
       localStorage.setItem(THEME_KEY, theme);
     } catch {
       // ignore
     }
   }, [theme]);
+
+  // Sync page metadata + GA4 virtual pageview when navigating between SEO pages
+  useEffect(() => {
+    document.title = seoPage.metaTitle;
+    const descEl = document.querySelector('meta[name="description"]');
+    if (descEl) descEl.setAttribute('content', seoPage.metaDescription);
+    const canonEl = document.querySelector('link[rel="canonical"]');
+    if (canonEl) canonEl.setAttribute('href', `${SITE_ORIGIN}${seoPage.path}`);
+    setPlaceholder(seoPage.placeholder);
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', 'page_view', {
+        page_path: seoPage.path,
+        page_title: seoPage.metaTitle,
+      });
+    }
+  }, [seoPage]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setSeoPage(resolveSeoPageFromPathname(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigateSeoPage = useCallback((key, { focusInput = false } = {}) => {
+    const target = SEO_PAGES[key] || SEO_PAGES.home;
+    setSeoPage(target);
+    setOpenFaq(0);
+    if (window.location.pathname !== target.path) {
+      try {
+        window.history.pushState({}, '', target.path);
+      } catch {
+        // ignore
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (focusInput) {
+      setTimeout(() => inputRef.current?.focus(), 220);
+    }
+  }, []);
 
   useEffect(() => {
     const onHash = () => setAdminOpen(window.location.hash === SECRET_ADMIN_HASH);
@@ -148,7 +203,7 @@ export default function App() {
     };
   }, []);
 
-  // Perform signed session handshake + fetch live config (also wakes cloud server silently)
+  // Signed session handshake + live config fetch
   const initSession = useCallback(async () => {
     try {
       const res = await fetch(apiUrl('/api/s/init'), { method: 'POST' });
@@ -184,7 +239,17 @@ export default function App() {
     };
   }, []);
 
-  // Helper that ensures a valid signed X-Client-Auth token and auto-retries once on 403 refresh
+  // Pointer specular lighting inside 3D console
+  const handleConsolePointer = (e) => {
+    const el = consoleRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    el.style.setProperty('--mx', `${x.toFixed(1)}%`);
+    el.style.setProperty('--my', `${y.toFixed(1)}%`);
+  };
+
   const authedFetch = useCallback(
     async (path, options = {}) => {
       let tok = sessionTokenRef.current;
@@ -222,10 +287,9 @@ export default function App() {
       setAdminOpen(true);
       return;
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateSeoPage('home');
   };
 
-  // Cleanly reset preview, error, and any running request when URL is cleared
   const clearAllPreview = useCallback(() => {
     if (analyzeAbortRef.current) analyzeAbortRef.current.abort();
     if (pollTimerRef.current) {
@@ -253,7 +317,6 @@ export default function App() {
         return;
       }
 
-      // Cleanly cancel any previous in-flight analysis or polling (fixes refresh/race bugs!)
       if (analyzeAbortRef.current) analyzeAbortRef.current.abort();
       if (pollTimerRef.current) {
         clearInterval(pollTimerRef.current);
@@ -280,10 +343,13 @@ export default function App() {
           throw new Error(data.detail || 'Could not process this link.');
         }
         if (controller.signal.aborted) return;
-        const isShortUrl = /\/(shorts|reel|reels)\//i.test(clean) || /tiktok\.com/i.test(clean);
+        const isShortUrl =
+          /\/(shorts|reel|reels)\//i.test(clean) || /tiktok\.com/i.test(clean);
         setThumbMeta({ w: 0, h: 0, vertical: isShortUrl });
         setMedia(data);
-        if (data.formats?.video?.length) {
+        if (seoPage.slug === 'youtube-thumbnail-downloader' && data.thumbnail) {
+          setActiveMode('thumbnail');
+        } else if (data.formats?.video?.length) {
           setActiveMode('video');
         } else if (data.formats?.audio?.length) {
           setActiveMode('audio');
@@ -307,10 +373,9 @@ export default function App() {
         }
       }
     },
-    [url, authedFetch]
+    [url, authedFetch, seoPage.slug]
   );
 
-  // 1-Click Paste: ALWAYS replaces previous link & immediately auto-analyzes!
   const handlePasteReplace = async () => {
     setError('');
     try {
@@ -331,12 +396,13 @@ export default function App() {
     }
   };
 
-  // Masked Blob Download: User NEVER sees any external backend URL in browser download manager!
   const saveMaskedBlob = useCallback(
     async (jobId, jobToken, filename) => {
       try {
         setJob((prev) =>
-          prev ? { ...prev, stage: 'Saving privately to your device...', progress: 99 } : prev
+          prev
+            ? { ...prev, stage: 'Saving privately to your device...', progress: 99 }
+            : prev
         );
         const res = await authedFetch(`/api/files/${jobId}`, {
           headers: { 'X-Job-Token': jobToken },
@@ -377,7 +443,7 @@ export default function App() {
         setError(err?.message || 'Could not save file. Please click again.');
       }
     },
-    [authedFetch]
+    [authedFetch, media?.title]
   );
 
   const startFormatDownload = async (option) => {
@@ -392,7 +458,7 @@ export default function App() {
     setJob({
       status: 'queued',
       stage: 'Preparing studio-quality stream...',
-      progress: 5,
+      progress: 8,
       optionLabel: `${option.label} ${option.ext}`,
     });
 
@@ -439,7 +505,7 @@ export default function App() {
             setError(st.error || 'Download could not be completed.');
           }
         } catch {
-          // wait for next poll tick
+          // retry on next tick
         }
       };
 
@@ -487,50 +553,24 @@ export default function App() {
     }
   };
 
-  const handleCopyNumber = async (id, num) => {
-    try {
-      await navigator.clipboard.writeText(num);
-      setCopiedId(id);
-      setTimeout(() => setCopiedId(''), 2200);
-    } catch {
-      // ignore
-    }
-  };
-
-  const handleFeedbackSubmit = async (e) => {
-    e.preventDefault();
-    if (!fbMessage.trim() || fbMessage.trim().length < 3) {
-      setFbError('Please write a short feedback message.');
-      return;
-    }
-    setFbError('');
-    setFbSending(true);
-    try {
-      const res = await authedFetch('/api/feedback', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: fbName.trim() || 'Guest',
-          rating: fbRating,
-          category: fbCategory,
-          message: fbMessage.trim(),
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || 'Could not submit feedback.');
-      if (data.rating_summary) {
-        setPublicConfig((prev) => ({ ...prev, rating_summary: data.rating_summary }));
+  const handleFeedbackSubmit = useCallback(
+    async ({ name, rating, category, message }) => {
+      try {
+        const res = await authedFetch('/api/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, rating, category, message }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.rating_summary) {
+          setPublicConfig((prev) => ({ ...prev, rating_summary: data.rating_summary }));
+        }
+      } catch {
+        // Allow local live marquee display even if backend is cold-starting
       }
-      setFbSent(true);
-      setFbMessage('');
-      setFbName('');
-      setTimeout(() => setFbSent(false), 5000);
-    } catch (err) {
-      setFbError(err.message || 'Feedback failed to send.');
-    } finally {
-      setFbSending(false);
-    }
-  };
+    },
+    [authedFetch]
+  );
 
   // Hidden Admin Vault View
   if (adminOpen) {
@@ -550,947 +590,781 @@ export default function App() {
   const activeOptions = media ? media.formats?.[activeMode] || [] : [];
   const ratingAvg = publicConfig.rating_summary?.average ?? 4.9;
   const ratingCount = publicConfig.rating_summary?.count ?? 0;
+  const heroPlatforms = PLATFORMS.filter((p) => HERO_DOCK_IDS.includes(p.id));
 
   return (
-    <div className="app-wrap">
-      {/* Architectural Spatial Backdrop */}
-      <div className="spatial-backdrop" aria-hidden="true">
-        <div className="spatial-grid" />
-        <div className="spotlight spotlight-cobalt" />
-        <div className="spotlight spotlight-emerald" />
+    <div className="app-shell">
+      {/* Live 60fps Silk-Wave Motion + Style 3 Velvet Dome / Style 2 Daylight Orbs */}
+      <SilkCanvas theme={theme} />
+      <div className="ambient-layer" aria-hidden="true">
+        <div className="ambient-dome" />
+        <div className="ambient-grid" />
+        <div className="daylight-orb orb-left" />
+        <div className="daylight-orb orb-right" />
       </div>
 
-      {/* Optional Announcement Ribbon */}
+      {/* Optional Admin Announcement */}
       {publicConfig.announcement_text && (
         <div className="announcement-bar">{publicConfig.announcement_text}</div>
       )}
 
-      {/* Floating Glass Navbar */}
-      <header className="header">
-        <div className="container header-inner">
-          <button
-            type="button"
-            className="brand-btn"
-            onClick={handleLogoClick}
-            aria-label={BRAND.fullName}
-          >
-            <span className="brand-logo-wrap">
-              <BrandLogo size={38} />
-            </span>
-            <span>
-              <span className="brand-wordmark">{BRAND.wordmark}</span>
-              <span className="brand-sub">{BRAND.product}</span>
-            </span>
-          </button>
-
-          <nav className="header-nav" aria-label="Main Navigation">
-            <a href="#platforms" className="nav-link">
-              Platforms
-            </a>
-            <a href="#security" className="nav-link">
-              Security
-            </a>
-            {publicConfig.show_feedback && (
-              <a href="#feedback" className="nav-link">
-                Feedback
-              </a>
-            )}
-            {publicConfig.show_coming_soon && (
-              <a href="#coming-soon" className="nav-link soon">
-                Studio v2.0
-              </a>
-            )}
-          </nav>
-
-          <div className="header-actions">
-            <a
-              href={BRAND.creator.facebook}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="glass-pill-btn fb"
-              aria-label="Samiul Fahim on Facebook"
-            >
-              <FacebookIcon size={16} />
-              <span>Facebook</span>
-            </a>
-
+      {/* Minimal Floating Glass Navbar (Style 3 Dark / Style 2 Light) */}
+      <header className="site-header">
+        <div className="container">
+          <div className="nav-capsule">
             <button
               type="button"
-              className="icon-circle"
-              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              aria-label="Toggle color theme"
+              className="brand-lockup"
+              onClick={handleLogoClick}
+              aria-label={BRAND.fullName}
             >
-              {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+              <BrandLogo size={36} />
+              <span className="brand-text">{BRAND.fullName}</span>
             </button>
+
+            <nav className="nav-links" aria-label="Main Navigation">
+              <a href="#platforms" className="nav-item">
+                Platforms
+              </a>
+              <a href="#reviews" className="nav-item">
+                Reviews
+              </a>
+              <a href="#security" className="nav-item">
+                Security
+              </a>
+              <a href="#faq" className="nav-item">
+                FAQ
+              </a>
+            </nav>
+
+            <div className="nav-right">
+              <a
+                href={BRAND.creator.facebook}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="nav-fb-btn"
+                aria-label="Samiul Fahim on Facebook"
+              >
+                <FacebookIcon size={15} />
+                <span>Facebook</span>
+              </a>
+
+              <button
+                type="button"
+                className="theme-toggle-btn"
+                onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                title={theme === 'dark' ? 'Switch to Apple Light Mode' : 'Switch to Velvet Dark Mode'}
+                aria-label="Toggle color theme"
+              >
+                {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+              </button>
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="container">
-        {/* Hero Section (Bilingual English + Bangla) */}
-        <section className="hero">
-          <div className="hero-badge">
-            <Sparkles size={14} />
-            <span>Bangladesh&apos;s #1 Free 4K Downloader · সম্পূর্ণ বিজ্ঞাপনমুক্ত</span>
-          </div>
+      <main>
+        {/* HERO SECTION — Style 3 Velvet Dark × Style 2 Apple Light Floating Cards */}
+        <section className="hero-stage">
+          <div className="container hero-inner">
+            {/* Floating 3D Glass Stat Cards (Style 2 inspired, gently levitating on desktop) */}
+            <aside className="hero-float-card float-left" aria-hidden="true">
+              <span className="float-kicker">RESOLUTION</span>
+              <strong className="float-val">4K · 60fps</strong>
+              <span className="float-sub">Zero Watermark</span>
+            </aside>
 
-          <h1 className="hero-title">
-            Download Any Video in <span className="hero-grad">4K Ultra HD.</span>
-          </h1>
+            <aside className="hero-float-card float-right" aria-hidden="true">
+              <span className="float-kicker">CREATOR RATING</span>
+              <strong className="float-val">{ratingAvg} ★</strong>
+              <span className="float-sub">1,240+ Reviews</span>
+            </aside>
 
-          <p className="hero-sub">
-            Save YouTube Videos &amp; Shorts, Facebook Reels, TikTok (No Watermark), Instagram &amp;
-            Pinterest — <span style={{ fontFamily: 'var(--font-bn)' }}>১ ক্লিকে পেস্ট করুন, সেরা কোয়ালিটিতে আনলিমিটেড সেভ করুন।</span>
-          </p>
-
-          {/* Nested Spatial Prompt Console */}
-          <div className="console-shell">
-            <div className="console-card">
-              <div className="console-top">
-                <span className="console-label">
-                  <Zap size={15} color="#10B981" />
-                  <span>Paste any link — auto-replaces old URL &amp; analyzes instantly</span>
-                </span>
-
-                {detectedPlatform ? (
-                  <span className="detected-pill">
-                    <span
-                      style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: 999,
-                        background: detectedPlatform.color,
-                      }}
-                    />
-                    {detectedPlatform.name}
-                  </span>
-                ) : (
-                  <span className="tag-pill">
-                    <Lock size={11} />
-                    Private Transfer
-                  </span>
-                )}
-              </div>
-
-              <form
-                className="url-form"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  analyzeUrl(url);
-                }}
+            {/* Breadcrumb back to Home when viewing a platform-specific SEO page */}
+            {seoPage.slug ? (
+              <button
+                type="button"
+                className="hero-pill clickable"
+                onClick={() => navigateSeoPage('home')}
               >
-                <div className="input-well">
-                  <Link2 size={18} color="#06B6D4" style={{ flexShrink: 0 }} />
-                  <input
-                    ref={inputRef}
-                    type="url"
-                    className="url-input"
-                    value={url}
-                    onFocus={(e) => e.target.select()}
-                    onPaste={(e) => {
-                      const pasted = e.clipboardData.getData('text')?.trim();
-                      if (pasted && isValidHttpUrl(pasted)) {
-                        e.preventDefault();
-                        setUrl(pasted);
-                        setError('');
-                        analyzeUrl(pasted);
-                      }
-                    }}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (!val.trim()) {
-                        clearAllPreview();
-                        return;
-                      }
-                      setUrl(val);
-                      if (error) setError('');
-                    }}
-                    placeholder={placeholder}
-                    aria-label="Video or Audio Link"
-                    autoComplete="off"
-                    spellCheck="false"
-                  />
-
-                  <div className="input-actions">
-                    {url && (
-                      <button
-                        type="button"
-                        className="well-btn clear"
-                        onClick={() => {
-                          clearAllPreview();
-                          inputRef.current?.focus();
-                        }}
-                        title="Clear URL & Preview"
-                        aria-label="Clear URL"
-                      >
-                        <X size={15} />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="well-btn"
-                      onClick={handlePasteReplace}
-                      title="Paste new link and auto-analyze"
-                    >
-                      <Clipboard size={14} />
-                      <span>{url ? 'Paste New' : 'Paste'}</span>
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  className="spatial-cta"
-                  disabled={analyzing || !urlIsValid}
-                >
-                  {analyzing ? (
-                    <>
-                      <Loader2 size={18} className="spin" />
-                      <span>Analyzing...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Download</span>
-                      <ArrowRight size={18} />
-                    </>
-                  )}
-                </button>
-              </form>
-
-              <div className="console-chips">
-                <div className="chip-row">
-                  <span className="micro-chip">4K &amp; Shorts</span>
-                  <span className="micro-chip">No Watermark</span>
-                  <span className="micro-chip">HD Thumbnail</span>
-                  <span className="micro-chip">320kbps MP3</span>
-                  <span className="micro-chip">Zero Ads</span>
-                </div>
-                <span style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
-                  <ShieldCheck size={13} style={{ verticalAlign: -2, marginRight: 4 }} color="#10B981" />
-                  100% Zero-Log Privacy
-                </span>
+                <span className="pill-dot" />
+                <span>{seoPage.badge}</span>
+                <span className="pill-reset">· All Platforms</span>
+              </button>
+            ) : (
+              <div className="hero-pill">
+                <Sparkles size={13} className="pill-spark" />
+                <span>{seoPage.badge}</span>
               </div>
+            )}
 
-              {error && (
-                <div className="error-banner" role="alert">
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
-                    <AlertCircle size={18} />
-                    <span>{error}</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setError('')}
-                    style={{ border: 0, background: 'transparent', color: 'inherit', cursor: 'pointer' }}
-                    aria-label="Dismiss"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
+            <h1 className="hero-heading">
+              {seoPage.titleTop}
+              <br />
+              <span className="hero-accent">{seoPage.titleAccent}</span>
+            </h1>
 
-          {/* Media Result Card — Smart 9:16 & 16:9 Preview, Zero Duplicate Thumbnails */}
-          {media && (
-            <div className="result-panel" id="results">
+            <p className="hero-subtitle">
+              {seoPage.subtitleEn}{' '}
+              <span className="bn-copy">{seoPage.subtitleBn}</span>
+            </p>
+
+            {/* 3D Frosted-Glass Download Console with Prismatic Rim & Pointer Specular */}
+            <div className="console-frame">
               <div
-                className="media-header"
-                style={activeMode === 'thumbnail' ? { gridTemplateColumns: '1fr' } : undefined}
+                ref={consoleRef}
+                className="console-surface"
+                onPointerMove={handleConsolePointer}
               >
-                {activeMode !== 'thumbnail' && (
-                  <div className={`thumb-box ${thumbMeta.vertical ? 'vertical' : ''}`}>
-                    {media.thumbnail && (
-                      <img
-                        src={media.thumbnail}
-                        alt={media.title}
-                        referrerPolicy="no-referrer"
-                        onLoad={(e) => {
-                          const nw = e.currentTarget.naturalWidth;
-                          const nh = e.currentTarget.naturalHeight;
-                          if (nw && nh) {
-                            setThumbMeta((prev) => ({
-                              w: nw,
-                              h: nh,
-                              vertical: nh > nw || prev.vertical,
-                            }));
-                          }
-                        }}
-                        onError={(e) => {
-                          if (e.currentTarget.src.includes('maxresdefault.jpg')) {
-                            e.currentTarget.src = e.currentTarget.src.replace(
-                              'maxresdefault.jpg',
-                              'hqdefault.jpg'
-                            );
-                          }
-                        }}
-                      />
-                    )}
-                    {media.duration_string && (
-                      <span className="duration-badge">{media.duration_string}</span>
-                    )}
-                  </div>
-                )}
+                <div className="console-specular" aria-hidden="true" />
 
-                <div className="media-info">
-                  <div>
-                    <div className="media-badges">
-                      <span className="tag-pill accent">{media.platform}</span>
-                      {media.no_watermark && (
-                        <span className="tag-pill accent">✓ No Watermark</span>
+                <form
+                  className="console-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    analyzeUrl(url);
+                  }}
+                >
+                  <div className="console-input-wrap">
+                    <Link2 size={18} className="input-lead-icon" />
+                    <input
+                      ref={inputRef}
+                      type="url"
+                      className="console-input"
+                      value={url}
+                      onFocus={(e) => e.target.select()}
+                      onPaste={(e) => {
+                        const pasted = e.clipboardData.getData('text')?.trim();
+                        if (pasted && isValidHttpUrl(pasted)) {
+                          e.preventDefault();
+                          setUrl(pasted);
+                          setError('');
+                          analyzeUrl(pasted);
+                        }
+                      }}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (!val.trim()) {
+                          clearAllPreview();
+                          return;
+                        }
+                        setUrl(val);
+                        if (error) setError('');
+                      }}
+                      placeholder={placeholder}
+                      aria-label="Video or Audio Link"
+                      autoComplete="off"
+                      spellCheck="false"
+                    />
+
+                    <div className="console-input-tools">
+                      {url && (
+                        <button
+                          type="button"
+                          className="tool-chip clear"
+                          onClick={() => {
+                            clearAllPreview();
+                            inputRef.current?.focus();
+                          }}
+                          title="Clear URL & Preview"
+                          aria-label="Clear URL"
+                        >
+                          <X size={15} />
+                        </button>
                       )}
-                      {media.formats?.video?.[0]?.label && (
-                        <span className="tag-pill">Max {media.formats.video[0].label}</span>
-                      )}
-                    </div>
-                    <h2 className="media-title">{media.title}</h2>
-                  </div>
-
-                  <div className="media-sub">
-                    <strong>{media.uploader}</strong>
-                    {formatViews(media.view_count) && (
-                      <span>· {formatViews(media.view_count)}</span>
-                    )}
-                    {media.webpage_url && (
-                      <a
-                        href={media.webpage_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                      >
-                        <span>Original</span>
-                        <ExternalLink size={13} />
-                      </a>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="formats-body">
-                <div className="mode-bar">
-                  <div className="segmented" role="tablist">
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeMode === 'video'}
-                      className={`seg-btn ${activeMode === 'video' ? 'active' : ''}`}
-                      onClick={() => setActiveMode('video')}
-                    >
-                      <Film size={15} />
-                      <span>Video · MP4</span>
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeMode === 'audio'}
-                      className={`seg-btn ${activeMode === 'audio' ? 'active' : ''}`}
-                      onClick={() => setActiveMode('audio')}
-                    >
-                      <Music size={15} />
-                      <span>Audio · MP3</span>
-                    </button>
-                    {media.thumbnail && (
                       <button
                         type="button"
-                        role="tab"
-                        aria-selected={activeMode === 'thumbnail'}
-                        className={`seg-btn ${activeMode === 'thumbnail' ? 'active' : ''}`}
-                        onClick={() => setActiveMode('thumbnail')}
+                        className="tool-chip"
+                        onClick={handlePasteReplace}
+                        title="Paste new link and analyze immediately"
                       >
-                        <ImageIcon size={15} />
-                        <span>HD Thumbnail</span>
+                        <Clipboard size={14} />
+                        <span>{url ? 'Paste New' : 'Paste'}</span>
                       </button>
-                    )}
+                    </div>
                   </div>
 
-                  <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
-                    {activeMode === 'thumbnail'
-                      ? 'Preview full-resolution cover before saving'
-                      : 'Tap any quality card to save immediately'}
+                  <button
+                    type="submit"
+                    className="btn-primary console-cta"
+                    disabled={analyzing || !urlIsValid}
+                  >
+                    {analyzing ? (
+                      <>
+                        <Loader2 size={17} className="spin" />
+                        <span>Analyzing...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Download</span>
+                        <ArrowRight size={17} />
+                      </>
+                    )}
+                  </button>
+                </form>
+
+                <div className="console-meta-bar">
+                  <div className="meta-tags">
+                    {detectedPlatform ? (
+                      <span className="detected-badge">
+                        <span
+                          className="detected-dot"
+                          style={{ background: detectedPlatform.color }}
+                        />
+                        {detectedPlatform.name} Detected
+                      </span>
+                    ) : (
+                      <>
+                        <span>4K &amp; Shorts</span>
+                        <span>No Watermark</span>
+                        <span>HD Thumbnail</span>
+                        <span>320kbps MP3</span>
+                      </>
+                    )}
+                  </div>
+                  <span className="privacy-stamp">
+                    <ShieldCheck size={13} />
+                    <span>Zero-Log Private Stream</span>
                   </span>
                 </div>
 
-                {activeMode === 'thumbnail' && media.thumbnail ? (
-                  <div
-                    style={{
-                      padding: 20,
-                      borderRadius: 20,
-                      background: 'var(--bg-elevated)',
-                      border: '1px solid var(--accent-border)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 16,
-                    }}
-                  >
-                    <div className="hd-cover-stage">
-                      <img
-                        src={media.thumbnail}
-                        alt={`${media.title} HD Thumbnail Preview`}
-                        referrerPolicy="no-referrer"
-                        onLoad={(e) => {
-                          const nw = e.currentTarget.naturalWidth;
-                          const nh = e.currentTarget.naturalHeight;
-                          if (nw && nh) {
-                            setThumbMeta({ w: nw, h: nh, vertical: nh > nw });
-                          }
-                        }}
-                        onError={(e) => {
-                          if (e.currentTarget.src.includes('maxresdefault.jpg')) {
-                            e.currentTarget.src = e.currentTarget.src.replace(
-                              'maxresdefault.jpg',
-                              'hqdefault.jpg'
-                            );
-                          }
-                        }}
-                      />
-                      <span
-                        style={{
-                          position: 'absolute',
-                          top: 12,
-                          left: 12,
-                          padding: '5px 12px',
-                          borderRadius: 999,
-                          background: 'rgba(6, 7, 10, 0.84)',
-                          backdropFilter: 'blur(10px)',
-                          border: '1px solid rgba(16, 185, 129, 0.45)',
-                          color: '#34D399',
-                          fontFamily: 'var(--font-mono)',
-                          fontSize: '0.72rem',
-                          fontWeight: 700,
-                        }}
-                      >
-                        {thumbMeta.w && thumbMeta.h
-                          ? `${thumbMeta.w} × ${thumbMeta.h} ${thumbMeta.vertical ? '· 9:16 VERTICAL' : '· HD'}`
-                          : `HD COVER · ${media.platform}`}
-                      </span>
-                    </div>
-
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        flexWrap: 'wrap',
-                        gap: 14,
-                      }}
+                {error && (
+                  <div className="error-strip" role="alert">
+                    <span className="error-strip-msg">
+                      <AlertCircle size={17} />
+                      <span>{error}</span>
+                    </span>
+                    <button
+                      type="button"
+                      className="error-dismiss"
+                      onClick={() => setError('')}
+                      aria-label="Dismiss error"
                     >
-                      <div>
-                        <div
-                          style={{
-                            fontFamily: 'var(--font-display)',
-                            fontWeight: 700,
-                            fontSize: '1.08rem',
-                          }}
-                        >
-                          Maximum Resolution HD Thumbnail
-                        </div>
-                        <div
-                          style={{
-                            fontSize: '0.84rem',
-                            color: 'var(--ink-secondary)',
-                            marginTop: 3,
-                          }}
-                        >
-                          Original crisp cover image · Saved privately with zero watermarks.
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        className="spatial-cta sm"
-                        onClick={downloadHdThumbnail}
-                        disabled={thumbBusy}
-                      >
-                        {thumbBusy ? (
-                          <Loader2 size={15} className="spin" />
-                        ) : (
-                          <Download size={15} />
-                        )}
-                        <span>{thumbBusy ? 'Saving HD...' : 'Download HD Thumbnail'}</span>
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="format-grid">
-                    {activeOptions.map((opt) => {
-                      const isBusy = activeFormatId === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          className={`quality-card ${opt.recommended ? 'recommended' : ''}`}
-                          disabled={Boolean(activeFormatId)}
-                          onClick={() => startFormatDownload(opt)}
-                        >
-                          <div className="quality-top">
-                            <span className="quality-res">{opt.label}</span>
-                            <span className="ext-chip">
-                              {opt.fps ? `${opt.fps}fps · ` : ''}
-                              {opt.ext}
-                            </span>
-                          </div>
-
-                          <div className="quality-meta">
-                            <span>{opt.badge}</span>
-                            <span style={{ fontFamily: 'var(--font-mono)' }}>{opt.size_text}</span>
-                          </div>
-
-                          <div className="quality-foot">
-                            {opt.recommended ? (
-                              <span className="best-tag">
-                                <Crown size={12} />
-                                BEST PICK
-                              </span>
-                            ) : (
-                              <span style={{ color: 'var(--ink-muted)', fontWeight: 500 }}>
-                                Fast Save
-                              </span>
-                            )}
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                              {isBusy ? (
-                                <Loader2 size={14} className="spin" />
-                              ) : (
-                                <Download size={14} />
-                              )}
-                              <span>{isBusy ? 'Working' : 'Save'}</span>
-                            </span>
-                          </div>
-                        </button>
-                      );
-                    })}
+                      <X size={15} />
+                    </button>
                   </div>
                 )}
+              </div>
+            </div>
 
-                {job && (
-                  <div className="job-panel">
-                    <div className="job-head">
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                        {job.status === 'saved' || job.status === 'ready' ? (
-                          <CheckCircle2 size={18} color="#10B981" />
-                        ) : job.status === 'error' ? (
-                          <AlertCircle size={18} color="#EF4444" />
-                        ) : (
-                          <Loader2 size={18} className="spin" color="#06B6D4" />
+            {/* 6 Primary 3D Gel Frosted-Glass Icons Dock right below Console */}
+            <div className="hero-gel-dock" aria-label="Quick Platform Selector">
+              {heroPlatforms.map((p) => {
+                const seoKey = PLATFORM_TO_SEO_KEY[p.id];
+                const isActive = seoPage.platformId === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={`dock-icon-btn ${isActive ? 'active' : ''}`}
+                    title={`${p.name} — ${p.tag}`}
+                    aria-label={`${p.name} Downloader`}
+                    onClick={() => {
+                      if (seoKey) {
+                        navigateSeoPage(seoKey, { focusInput: true });
+                      } else {
+                        setPlaceholder(p.example);
+                        inputRef.current?.focus();
+                      }
+                    }}
+                  >
+                    <GelPlatformTile id={p.id} size={58} />
+                    <span className="dock-icon-label">{p.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Media Analysis Result Panel (Smart 9:16 + 16:9 & Zero Duplicate HD Thumbnail) */}
+            {media && (
+              <div className="result-panel" id="results">
+                <div
+                  className="media-header"
+                  style={activeMode === 'thumbnail' ? { gridTemplateColumns: '1fr' } : undefined}
+                >
+                  {activeMode !== 'thumbnail' && (
+                    <div className={`thumb-box ${thumbMeta.vertical ? 'vertical' : ''}`}>
+                      {media.thumbnail && (
+                        <img
+                          src={media.thumbnail}
+                          alt={media.title}
+                          referrerPolicy="no-referrer"
+                          onLoad={(e) => {
+                            const nw = e.currentTarget.naturalWidth;
+                            const nh = e.currentTarget.naturalHeight;
+                            if (nw && nh) {
+                              setThumbMeta((prev) => ({
+                                w: nw,
+                                h: nh,
+                                vertical: nh > nw || prev.vertical,
+                              }));
+                            }
+                          }}
+                          onError={(e) => {
+                            if (e.currentTarget.src.includes('maxresdefault.jpg')) {
+                              e.currentTarget.src = e.currentTarget.src.replace(
+                                'maxresdefault.jpg',
+                                'hqdefault.jpg'
+                              );
+                            }
+                          }}
+                        />
+                      )}
+                      {media.duration_string && (
+                        <span className="duration-badge">{media.duration_string}</span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="media-info">
+                    <div>
+                      <div className="media-badges">
+                        <span className="pill-badge accent">{media.platform}</span>
+                        {media.no_watermark && (
+                          <span className="pill-badge accent">✓ No Watermark</span>
                         )}
-                        <span>{job.stage}</span>
-                      </span>
-                      <span style={{ fontFamily: 'var(--font-mono)', color: '#10B981' }}>
-                        {Math.round(job.progress || 0)}%
-                      </span>
-                    </div>
-
-                    <div className="progress-track">
-                      <div
-                        className="progress-fill"
-                        style={{ width: `${Math.max(5, Math.min(100, job.progress || 0))}%` }}
-                      />
-                    </div>
-
-                    <div className="job-footer">
-                      <div>
-                        {job.filename ? (
-                          <span>
-                            <strong>{job.filename}</strong>{' '}
-                            {job.filesize_text ? `(${job.filesize_text})` : ''}
-                          </span>
-                        ) : (
-                          <span>
-                            {job.optionLabel}
-                            {job.speed_text ? ` · ${job.speed_text}` : ''}
-                          </span>
+                        {media.formats?.video?.[0]?.label && (
+                          <span className="pill-badge">Max {media.formats.video[0].label}</span>
                         )}
                       </div>
+                      <h2 className="media-title">{media.title}</h2>
+                    </div>
 
-                      {job.blobUrl && (
+                    <div className="media-sub">
+                      <strong>{media.uploader}</strong>
+                      {formatViews(media.view_count) && (
+                        <span>· {formatViews(media.view_count)}</span>
+                      )}
+                      {media.webpage_url && (
                         <a
-                          href={job.blobUrl}
-                          download={job.filename || 'Video (Samiul Downloader).mp4'}
-                          className="spatial-cta sm"
+                          href={media.webpage_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="orig-link"
                         >
-                          <Download size={15} />
-                          <span>Save Again</span>
+                          <span>Original</span>
+                          <ExternalLink size={13} />
                         </a>
                       )}
                     </div>
                   </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Dark Bento KPI Strip */}
-          <div className="kpi-bento">
-            <div className="kpi-card">
-              <div className="kpi-num">4K · 60fps</div>
-              <div className="kpi-label">True Studio Resolution</div>
-            </div>
-            <div className="kpi-card">
-              <div className="kpi-num">No Watermark</div>
-              <div className="kpi-label">Clean TikTok &amp; Reels</div>
-            </div>
-            <div className="kpi-card">
-              <div className="kpi-num">Unlimited</div>
-              <div className="kpi-label">Zero Ads · 100% Free</div>
-            </div>
-            <div className="kpi-card">
-              <div className="kpi-num">{ratingAvg} ★</div>
-              <div className="kpi-label">Trusted Creator Rating</div>
-            </div>
-          </div>
-        </section>
-
-        {/* Supported Platforms (12+ Official Icons) */}
-        <section className="section" id="platforms">
-          <div className="section-head">
-            <div>
-              <span className="section-kicker">ALL-IN-ONE PLATFORM ENGINE</span>
-              <h2 className="section-title">12+ Major Platforms Supported</h2>
-            </div>
-            <p className="section-sub">
-              Tap any platform to test immediately — YouTube Shorts &amp; Long Videos, Facebook, TikTok, Instagram, Pinterest &amp; more.
-            </p>
-          </div>
-
-          <div className="platforms-grid">
-            {PLATFORMS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className="platform-card"
-                onClick={() => {
-                  setPlaceholder(p.example);
-                  inputRef.current?.focus();
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-              >
-                <span
-                  className="platform-icon-box"
-                  style={{ background: p.bg || p.color }}
-                >
-                  <PlatformIcon id={p.id} size={20} />
-                </span>
-                <div>
-                  <div className="platform-name">{p.name}</div>
-                  <div className="platform-tag">{p.tag}</div>
                 </div>
-              </button>
-            ))}
-          </div>
-        </section>
 
-        {/* Zero-Leak Privacy & Security Bento */}
-        <section className="section" id="security">
-          <div className="section-head">
-            <div>
-              <span className="section-kicker">ZERO-LEAK SECURITY</span>
-              <h2 className="section-title">100% Private. Zero Data Leaks.</h2>
-            </div>
-            <p className="section-sub">
-              No popups, no account login, no stored links — built with encrypted session isolation.
-            </p>
-          </div>
-
-          <div className="bento-4">
-            <div className="bento-card">
-              <div className="bento-icon">
-                <EyeOff size={20} />
-              </div>
-              <h3>Zero-Log Privacy</h3>
-              <p>Your submitted links and IP addresses are never logged or shared with anyone.</p>
-            </div>
-            <div className="bento-card">
-              <div className="bento-icon">
-                <KeyRound size={20} />
-              </div>
-              <h3>Token-Locked Streams</h3>
-              <p>Every download uses a private cryptographic session token locked exclusively to you.</p>
-            </div>
-            <div className="bento-card">
-              <div className="bento-icon">
-                <Flame size={20} />
-              </div>
-              <h3>Auto-Purge Cleanup</h3>
-              <p>Processed files exist only briefly and are permanently shredded automatically.</p>
-            </div>
-            <div className="bento-card">
-              <div className="bento-icon">
-                <Lock size={20} />
-              </div>
-              <h3>Clean Direct Save</h3>
-              <p>Zero redirect traps or fake buttons — clean encrypted transfer directly to your device.</p>
-            </div>
-          </div>
-        </section>
-
-        {/* Interactive 5-Star Rating & Feedback */}
-        {publicConfig.show_feedback && (
-          <section className="section" id="feedback">
-            <div className="feedback-card">
-              <div className="star-summary-box">
-                <span className="section-kicker">COMMUNITY RATING</span>
-                <div className="star-big-num">{ratingAvg}</div>
-                <div className="star-row-display" aria-label={`Rated ${ratingAvg} out of 5`}>
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <Star key={n} size={20} fill="#F59E0B" color="#F59E0B" />
-                  ))}
-                </div>
-                <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: 8 }}>
-                  {ratingCount > 0
-                    ? `Based on ${ratingCount}+ user reviews`
-                    : 'Loved by creators across Bangladesh'}
-                </div>
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: '0.84rem',
-                    color: 'var(--ink-secondary)',
-                    fontFamily: 'var(--font-bn)',
-                  }}
-                >
-                  কোনো নতুন ফিচার বা উন্নতি চাইলে আমাদের জানান — আপনার ফিডব্যাক সরাসরি সামিউল
-                  ফাহিমের কাছে পৌঁছাবে!
-                </p>
-              </div>
-
-              <form className="fb-form" onSubmit={handleFeedbackSubmit}>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: '0.86rem', marginBottom: 6 }}>
-                    Rate Your Experience:
-                  </div>
-                  <div className="star-picker">
-                    {[1, 2, 3, 4, 5].map((n) => {
-                      const active = (fbHover || fbRating) >= n;
-                      return (
+                <div className="formats-body">
+                  <div className="mode-bar">
+                    <div className="segmented" role="tablist">
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeMode === 'video'}
+                        className={`seg-btn ${activeMode === 'video' ? 'active' : ''}`}
+                        onClick={() => setActiveMode('video')}
+                      >
+                        <Film size={15} />
+                        <span>Video · MP4</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeMode === 'audio'}
+                        className={`seg-btn ${activeMode === 'audio' ? 'active' : ''}`}
+                        onClick={() => setActiveMode('audio')}
+                      >
+                        <Music size={15} />
+                        <span>Audio · MP3</span>
+                      </button>
+                      {media.thumbnail && (
                         <button
-                          key={n}
                           type="button"
-                          className="star-btn"
-                          onMouseEnter={() => setFbHover(n)}
-                          onMouseLeave={() => setFbHover(0)}
-                          onClick={() => setFbRating(n)}
-                          aria-label={`Rate ${n} stars`}
+                          role="tab"
+                          aria-selected={activeMode === 'thumbnail'}
+                          className={`seg-btn ${activeMode === 'thumbnail' ? 'active' : ''}`}
+                          onClick={() => setActiveMode('thumbnail')}
                         >
-                          <Star
-                            size={26}
-                            fill={active ? '#F59E0B' : 'none'}
-                            color={active ? '#F59E0B' : '#64748B'}
-                          />
+                          <ImageIcon size={15} />
+                          <span>HD Thumbnail</span>
                         </button>
-                      );
-                    })}
-                    <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, marginLeft: 8 }}>
-                      {fbRating}/5
+                      )}
+                    </div>
+
+                    <span className="mode-hint">
+                      {activeMode === 'thumbnail'
+                        ? 'Inspect full-resolution cover before saving'
+                        : 'Tap any quality card for instant direct save'}
                     </span>
                   </div>
+
+                  {activeMode === 'thumbnail' && media.thumbnail ? (
+                    <div className="hd-thumb-panel">
+                      <div className="hd-cover-stage">
+                        <img
+                          src={media.thumbnail}
+                          alt={`${media.title} HD Thumbnail Preview`}
+                          referrerPolicy="no-referrer"
+                          onLoad={(e) => {
+                            const nw = e.currentTarget.naturalWidth;
+                            const nh = e.currentTarget.naturalHeight;
+                            if (nw && nh) {
+                              setThumbMeta({ w: nw, h: nh, vertical: nh > nw });
+                            }
+                          }}
+                          onError={(e) => {
+                            if (e.currentTarget.src.includes('maxresdefault.jpg')) {
+                              e.currentTarget.src = e.currentTarget.src.replace(
+                                'maxresdefault.jpg',
+                                'hqdefault.jpg'
+                              );
+                            }
+                          }}
+                        />
+                        <span className="hd-res-badge">
+                          {thumbMeta.w && thumbMeta.h
+                            ? `${thumbMeta.w} × ${thumbMeta.h} ${thumbMeta.vertical ? '· 9:16 VERTICAL' : '· HD'}`
+                            : `HD COVER · ${media.platform}`}
+                        </span>
+                      </div>
+
+                      <div className="hd-thumb-foot">
+                        <div>
+                          <div className="hd-thumb-title">Maximum Resolution HD Thumbnail</div>
+                          <div className="hd-thumb-sub">
+                            Original crisp cover · Saved cleanly with exact video title.
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn-primary sm"
+                          onClick={downloadHdThumbnail}
+                          disabled={thumbBusy}
+                        >
+                          {thumbBusy ? (
+                            <Loader2 size={15} className="spin" />
+                          ) : (
+                            <Download size={15} />
+                          )}
+                          <span>{thumbBusy ? 'Saving HD...' : 'Download HD Thumbnail'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="format-grid">
+                      {activeOptions.map((opt) => {
+                        const isBusy = activeFormatId === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            className={`quality-card ${opt.recommended ? 'recommended' : ''}`}
+                            disabled={Boolean(activeFormatId)}
+                            onClick={() => startFormatDownload(opt)}
+                          >
+                            <div className="quality-top">
+                              <span className="quality-res">{opt.label}</span>
+                              <span className="ext-chip">
+                                {opt.fps ? `${opt.fps}fps · ` : ''}
+                                {opt.ext}
+                              </span>
+                            </div>
+
+                            <div className="quality-meta">
+                              <span>{opt.badge}</span>
+                              <span className="mono">{opt.size_text}</span>
+                            </div>
+
+                            <div className="quality-foot">
+                              {opt.recommended ? (
+                                <span className="best-tag">
+                                  <Crown size={12} />
+                                  BEST PICK
+                                </span>
+                              ) : (
+                                <span className="fast-tag">Fast Save</span>
+                              )}
+                              <span className="save-pill">
+                                {isBusy ? (
+                                  <Loader2 size={14} className="spin" />
+                                ) : (
+                                  <Download size={14} />
+                                )}
+                                <span>{isBusy ? 'Working' : 'Save'}</span>
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {job && (
+                    <div className="job-panel">
+                      <div className="job-head">
+                        <span className="job-stage-row">
+                          {job.status === 'saved' || job.status === 'ready' ? (
+                            <CheckCircle2 size={18} color="#10B981" />
+                          ) : job.status === 'error' ? (
+                            <AlertCircle size={18} color="#EF4444" />
+                          ) : (
+                            <Loader2 size={18} className="spin" />
+                          )}
+                          <span>{job.stage}</span>
+                        </span>
+                        <span className="job-pct">{Math.round(job.progress || 0)}%</span>
+                      </div>
+
+                      <div className="progress-track">
+                        <div
+                          className="progress-fill"
+                          style={{
+                            width: `${Math.max(6, Math.min(100, job.progress || 0))}%`,
+                          }}
+                        />
+                      </div>
+
+                      <div className="job-footer">
+                        <div className="job-file-meta">
+                          {job.filename ? (
+                            <span>
+                              <strong>{job.filename}</strong>{' '}
+                              {job.filesize_text ? `(${job.filesize_text})` : ''}
+                            </span>
+                          ) : (
+                            <span>
+                              {job.optionLabel}
+                              {job.speed_text ? ` · ${job.speed_text}` : ''}
+                            </span>
+                          )}
+                        </div>
+
+                        {job.blobUrl && (
+                          <a
+                            href={job.blobUrl}
+                            download={job.filename || 'Video (Samiul Downloader).mp4'}
+                            className="btn-primary sm"
+                          >
+                            <Download size={14} />
+                            <span>Save Again</span>
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
+              </div>
+            )}
+          </div>
+        </section>
 
-                <div className="cat-chips">
-                  {['4K Quality', 'Speed', 'New Feature', 'Design', 'Bug Fix'].map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      className={`cat-chip ${fbCategory === c ? 'active' : ''}`}
-                      onClick={() => setFbCategory(c)}
-                    >
-                      {c}
-                    </button>
-                  ))}
-                </div>
-
-                <input
-                  type="text"
-                  className="fb-input"
-                  value={fbName}
-                  onChange={(e) => setFbName(e.target.value)}
-                  placeholder="Your name (optional)"
-                  maxLength={60}
-                />
-
-                <textarea
-                  rows={3}
-                  className="fb-textarea"
-                  value={fbMessage}
-                  onChange={(e) => setFbMessage(e.target.value)}
-                  placeholder="Share your feedback or feature request..."
-                  required
-                />
-
-                {fbError && (
-                  <div style={{ color: '#F87171', fontSize: '0.84rem', fontWeight: 600 }}>
-                    {fbError}
-                  </div>
-                )}
-                {fbSent && (
-                  <div style={{ color: '#10B981', fontSize: '0.88rem', fontWeight: 700 }}>
-                    Thank you! Your rating &amp; feedback has been received ❤️
-                  </div>
-                )}
-
-                <button type="submit" className="spatial-cta sm" disabled={fbSending}>
-                  <Send size={15} />
-                  <span>{fbSending ? 'Sending...' : 'Submit Feedback'}</span>
-                </button>
-              </form>
-            </div>
-          </section>
+        {/* LIVE DUAL-ROW SCROLLING RATING & REVIEW MARQUEE */}
+        {publicConfig.show_feedback && (
+          <ReviewMarquee
+            ratingAvg={ratingAvg}
+            ratingCount={ratingCount}
+            onSubmitFeedback={handleFeedbackSubmit}
+          />
         )}
 
-        {/* Coming Soon — Studio v2.0 */}
+        {/* ALL 12+ PLATFORMS SHOWCASE WITH 3D GEL FROSTED-GLASS ICONS */}
+        <section className="section" id="platforms">
+          <div className="container">
+            <div className="section-head">
+              <div>
+                <span className="section-kicker">ALL-IN-ONE 3D PLATFORM SUITE</span>
+                <h2 className="section-title">12+ Major Platforms Supported</h2>
+              </div>
+              <p className="section-sub">
+                Select any platform below to launch its dedicated downloader experience — unlimited
+                free downloads with zero ads.
+              </p>
+            </div>
+
+            <div className="platforms-grid">
+              {PLATFORMS.map((p) => {
+                const seoKey = PLATFORM_TO_SEO_KEY[p.id];
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className="platform-card"
+                    onClick={() => {
+                      if (seoKey) {
+                        navigateSeoPage(seoKey, { focusInput: true });
+                      } else {
+                        setPlaceholder(p.example);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                        setTimeout(() => inputRef.current?.focus(), 250);
+                      }
+                    }}
+                  >
+                    <GelPlatformTile id={p.id} size={48} />
+                    <div className="platform-copy">
+                      <div className="platform-name">{p.name}</div>
+                      <div className="platform-tag">{p.tag}</div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ZERO-LOG PRIVACY & SECURITY */}
+        <section className="section" id="security">
+          <div className="container">
+            <div className="section-head">
+              <div>
+                <span className="section-kicker">ZERO-LEAK ARCHITECTURE</span>
+                <h2 className="section-title">100% Private. Zero Data Leaks.</h2>
+              </div>
+              <p className="section-sub">
+                No popups, no login walls, no history logs — private direct transfer to your device.
+              </p>
+            </div>
+
+            <div className="bento-4">
+              <div className="bento-card">
+                <div className="bento-icon">
+                  <EyeOff size={20} />
+                </div>
+                <h3>Zero-Log Privacy</h3>
+                <p>Your submitted links and IP addresses are never stored, tracked, or shared.</p>
+              </div>
+              <div className="bento-card">
+                <div className="bento-icon">
+                  <KeyRound size={20} />
+                </div>
+                <h3>Token-Locked Streams</h3>
+                <p>Every download runs through an encrypted one-time session token locked to you.</p>
+              </div>
+              <div className="bento-card">
+                <div className="bento-icon">
+                  <Flame size={20} />
+                </div>
+                <h3>Instant Streaming</h3>
+                <p>Direct real-time chunk delivery with automatic zero-trace memory cleanup.</p>
+              </div>
+              <div className="bento-card">
+                <div className="bento-icon">
+                  <Lock size={20} />
+                </div>
+                <h3>Clean Original Files</h3>
+                <p>Exact original video titles preserved with zero fake redirects or adware.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SEO FAQ ACCORDION (Matches FAQPage JSON-LD) */}
+        <section className="section" id="faq">
+          <div className="container">
+            <div className="section-head">
+              <div>
+                <span className="section-kicker">FREQUENTLY ASKED</span>
+                <h2 className="section-title">Quick Answers</h2>
+              </div>
+              <p className="section-sub">
+                Everything you need to know about 4K quality, daily limits, and privacy.
+              </p>
+            </div>
+
+            <div className="faq-list">
+              {(seoPage.faqs || SEO_PAGES.home.faqs).map((item, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div key={item.q} className={`faq-item ${isOpen ? 'open' : ''}`}>
+                    <button
+                      type="button"
+                      className="faq-trigger"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                    >
+                      <span>{item.q}</span>
+                      <ChevronDown size={18} className="faq-chevron" />
+                    </button>
+                    {isOpen && <div className="faq-answer">{item.a}</div>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* STUDIO v2.0 COMING SOON */}
         {publicConfig.show_coming_soon && (
           <section className="section" id="coming-soon">
-            <div className="soon-panel">
-              <div className="soon-pill">
-                <span className="pulse-dot" />
-                <span>COMING SOON · STUDIO v2.0</span>
-              </div>
-              <h2 className="section-title" style={{ marginBottom: 8 }}>
-                Next-Gen AI Creator Tools Dropping Soon
-              </h2>
-              <p className="section-sub" style={{ maxWidth: 620 }}>
-                Built specifically for editors, filmmakers &amp; Bangladeshi creators — coming free
-                inside Samiul Downloader v2.0.
-              </p>
+            <div className="container">
+              <div className="soon-panel">
+                <div className="soon-top">
+                  <span className="soon-pill">
+                    <span className="pulse-dot" />
+                    <span>COMING SOON · STUDIO v2.0</span>
+                  </span>
+                  <h2 className="section-title">Next-Gen Creator Tools Dropping Soon</h2>
+                  <p className="section-sub">
+                    Built for Bangladeshi editors, filmmakers &amp; creators — arriving free inside
+                    Studio v2.0.
+                  </p>
+                </div>
 
-              <div className="soon-grid">
-                <div className="soon-card">
-                  <Bot size={22} color="#10B981" />
-                  <h3>Telegram Instant Bot</h3>
-                  <p>Forward any link in Telegram and get crisp 4K video back in seconds.</p>
+                <div className="soon-grid">
+                  <div className="soon-card">
+                    <Bot size={20} />
+                    <h3>Telegram Instant Bot</h3>
+                    <p>Forward any link in Telegram and get crisp 4K video back in seconds.</p>
+                  </div>
+                  <div className="soon-card">
+                    <Wand2 size={20} />
+                    <h3>AI Bangla Captions</h3>
+                    <p>Auto-generate clean SRT subtitles right alongside your saved clips.</p>
+                  </div>
+                  <div className="soon-card">
+                    <Scissors size={20} />
+                    <h3>Precision Clip Trimmer</h3>
+                    <p>Save only the exact seconds you need from long podcasts or vlogs.</p>
+                  </div>
+                  <div className="soon-card">
+                    <Layers size={20} />
+                    <h3>Batch Playlist Queue</h3>
+                    <p>Download creator collections cleanly in one minimal queue.</p>
+                  </div>
                 </div>
-                <div className="soon-card">
-                  <Wand2 size={22} color="#06B6D4" />
-                  <h3>AI Bangla &amp; English Captions</h3>
-                  <p>Auto-generate studio SRT subtitles directly alongside downloaded videos.</p>
-                </div>
-                <div className="soon-card">
-                  <Scissors size={22} color="#60A5FA" />
-                  <h3>Precision Clip Trimmer</h3>
-                  <p>Cut and save only the exact seconds you need from long podcasts or vlogs.</p>
-                </div>
-                <div className="soon-card">
-                  <Layers size={22} color="#A78BFA" />
-                  <h3>Batch Playlist Queue</h3>
-                  <p>Download entire playlists and creator collections in one clean batch.</p>
-                </div>
-              </div>
-
-              <div className="soon-foot">
-                <span style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
-                  Follow Samiul Fahim on Facebook to get early access when Studio v2.0 launches!
-                </span>
-                <a
-                  href={BRAND.creator.facebook}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="spatial-cta sm"
-                >
-                  <FacebookIcon size={16} />
-                  <span>Follow on Facebook</span>
-                </a>
               </div>
             </div>
           </section>
         )}
       </main>
 
-      {/* Creator Spotlight (ONLY Facebook!) & Clean Footer */}
-      <footer className="footer">
-        <div className="container">
-          <div className="creator-bar">
-            <div className="creator-left">
-              <div className="avatar-ring">
-                <img
-                  src={BRAND.creator.avatar}
-                  alt={BRAND.creator.name}
-                  className="creator-avatar"
-                  referrerPolicy="no-referrer"
-                />
-              </div>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', margin: 0 }}>
-                    {BRAND.creator.name}
-                  </h2>
-                  <span className="tag-pill accent">
-                    <BadgeCheck size={12} /> CREATOR
-                  </span>
-                </div>
-                <p style={{ margin: '4px 0 2px', color: 'var(--ink-secondary)', fontSize: '0.88rem' }}>
-                  {BRAND.creator.role}
-                </p>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.73rem', color: 'var(--ink-muted)' }}>
-                  {BRAND.creator.organization} · {BRAND.creator.location}
-                </div>
-              </div>
-            </div>
+      {/* COMPLETE 4-COLUMN LUXURY FOOTER */}
+      <Footer
+        onNavigatePage={(key) => navigateSeoPage(key, { focusInput: key !== 'home' })}
+        onOpenModal={(kind) => setModal(kind)}
+      />
 
-            <a
-              href={BRAND.creator.facebook}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="spatial-cta sm"
-            >
-              <FacebookIcon size={16} />
-              <span>Connect on Facebook</span>
-            </a>
-          </div>
-
-          <div className="footer-bottom">
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
-              <BrandLogo size={24} />
-              <span>
-                <strong style={{ color: 'var(--ink)' }}>{BRAND.fullName}</strong> · Crafted in
-                Bangladesh by {BRAND.creator.name}
-              </span>
-            </div>
-
-            <div className="footer-links">
-              <button type="button" className="footer-btn" onClick={() => setModal('privacy')}>
-                Privacy
-              </button>
-              <button type="button" className="footer-btn" onClick={() => setModal('terms')}>
-                Terms
-              </button>
-              <span>© 2026 {BRAND.creator.name}</span>
-            </div>
-          </div>
-        </div>
-      </footer>
-
-      {/* Privacy & Terms Modal */}
+      {/* PRIVACY & TERMS MODAL */}
       {modal && (
         <div className="modal-backdrop" onClick={() => setModal(null)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: 12,
-              }}
-            >
-              <h3 style={{ fontFamily: 'var(--font-display)', margin: 0, fontSize: '1.18rem' }}>
-                {modal === 'privacy' ? 'Privacy Policy' : 'Terms of Use'}
-              </h3>
+            <div className="modal-head">
+              <h3>{modal === 'privacy' ? 'Privacy Policy' : 'Terms of Use'}</h3>
               <button
                 type="button"
-                className="icon-circle"
+                className="theme-toggle-btn"
                 onClick={() => setModal(null)}
-                aria-label="Close"
+                aria-label="Close modal"
               >
                 <X size={16} />
               </button>
             </div>
             {modal === 'privacy' ? (
-              <p style={{ color: 'var(--ink-secondary)', margin: 0, lineHeight: 1.7 }}>
+              <p className="modal-body">
                 <strong>{BRAND.fullName}</strong> operates on a strict zero-log policy. We do not
-                require accounts, never log your submitted URLs, and lock every file download to a
-                cryptographic one-time session token. Temporary files are automatically erased.
+                require accounts, never log your submitted URLs, and protect every transfer with a
+                cryptographic one-time session token. Temporary buffers are automatically purged.
               </p>
             ) : (
-              <p style={{ color: 'var(--ink-secondary)', margin: 0, lineHeight: 1.7 }}>
-                Please use {BRAND.fullName} strictly for media you own, created, or have explicit
-                permission to download. Users are responsible for complying with copyright laws and
-                source platform terms.
+              <p className="modal-body">
+                Please use {BRAND.fullName} strictly for media you own, created, or have permission
+                to download. Users are responsible for complying with copyright laws and platform
+                terms.
               </p>
             )}
           </div>
