@@ -1,107 +1,190 @@
 import React from 'react';
 
-export function BrandLogo({ size = 40 }) {
+export function BrandLogo({ size = 38, className = '' }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="sdLogoBg" x1="4" y1="2" x2="60" y2="62" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#10B981" />
-          <stop offset="52%" stopColor="#06B6D4" />
-          <stop offset="100%" stopColor="#4F46E5" />
-        </linearGradient>
-        <linearGradient id="sdLogoGloss" x1="32" y1="3" x2="32" y2="34" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.46" />
-          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <rect x="2" y="2" width="60" height="60" rx="18" fill="url(#sdLogoBg)" />
-      <rect x="5" y="4" width="54" height="25" rx="12" fill="url(#sdLogoGloss)" />
-      <path d="M32 15V38" stroke="#FFFFFF" strokeWidth="5.5" strokeLinecap="round" />
-      <path d="M21 29L32 40L43 29" stroke="#FFFFFF" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M19 48H45" stroke="#FFFFFF" strokeWidth="4.8" strokeLinecap="round" strokeOpacity="0.95" />
-    </svg>
+    <img
+      src="/assets/logo-3d.png"
+      alt="Samiul Downloader 3D Logo"
+      width={size}
+      height={size}
+      className={`brand-logo-3d ${className}`}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.27),
+        display: 'block',
+        objectFit: 'cover',
+      }}
+      draggable="false"
+    />
   );
 }
 
-export function FacebookIcon({ size = 18 }) {
+export function FacebookIcon({ size = 16 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.85c0-2.52 1.49-3.91 3.78-3.91 1.1 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.78-1.63 1.57v1.88h2.78l-.44 2.91h-2.34V22c4.78-.76 8.43-4.92 8.43-9.94Z" />
+      <path d="M13.8 21v-8.1h2.7l.4-3.1h-3.1V7.8c0-.9.26-1.52 1.56-1.52H17V3.5c-.29-.04-1.3-.12-2.46-.12-2.44 0-4.1 1.49-4.1 4.22v2.2H7.7v3.1h2.74V21h3.36Z" />
     </svg>
   );
 }
 
-export function PlatformIcon({ id, size = 21 }) {
+/**
+ * Pure brand vector mark rendered inside our 3D Gel Frosted-Glass tiles.
+ */
+export function PlatformGlyph({ id, size = 28 }) {
   switch (id) {
     case 'youtube':
       return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M23.5 6.2a3 3 0 0 0-2.1-2.12C19.55 3.6 12 3.6 12 3.6s-7.55 0-9.4.48A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.12c1.85.48 9.4.48 9.4.48s7.55 0 9.4-.48a3 3 0 0 0 2.1-2.12A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z" />
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            fill="#FFFFFF"
+            d="M21.8 8.001a2.75 2.75 0 0 0-1.94-1.948C18.15 5.6 12 5.6 12 5.6s-6.15 0-7.86.453A2.75 2.75 0 0 0 2.2 8.001C1.75 9.72 1.75 12 1.75 12s0 2.28.45 3.999a2.75 2.75 0 0 0 1.94 1.948C5.85 18.4 12 18.4 12 18.4s6.15 0 7.86-.453a2.75 2.75 0 0 0 1.94-1.948c.45-1.719.45-3.999.45-3.999s0-2.28-.45-3.999ZM10 14.8V9.2l5.2 2.8-5.2 2.8Z"
+          />
         </svg>
       );
     case 'facebook':
-      return <FacebookIcon size={size} />;
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            fill="#FFFFFF"
+            d="M13.8 21v-8.1h2.7l.4-3.1h-3.1V7.8c0-.9.26-1.52 1.56-1.52H17V3.5c-.29-.04-1.3-.12-2.46-.12-2.44 0-4.1 1.49-4.1 4.22v2.2H7.7v3.1h2.74V21h3.36Z"
+          />
+        </svg>
+      );
     case 'tiktok':
       return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.298 0 .593.046.88.13V9.4a6.33 6.33 0 0 0-1-.08A6.34 6.34 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.04-.1Z" />
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            fill="#25F4EE"
+            transform="translate(-0.75,-0.55)"
+            d="M16.6 5.8A4.4 4.4 0 0 1 15.5 3h-2.9v11.6a2.3 2.3 0 1 1-1.6-2.2V9.4a5.3 5.3 0 1 0 4.5 5.2V8.8a7.2 7.2 0 0 0 4.2 1.3V7.2a4.3 4.3 0 0 1-3.1-1.4Z"
+          />
+          <path
+            fill="#FE2C55"
+            transform="translate(0.75,0.55)"
+            d="M16.6 5.8A4.4 4.4 0 0 1 15.5 3h-2.9v11.6a2.3 2.3 0 1 1-1.6-2.2V9.4a5.3 5.3 0 1 0 4.5 5.2V8.8a7.2 7.2 0 0 0 4.2 1.3V7.2a4.3 4.3 0 0 1-3.1-1.4Z"
+          />
+          <path
+            fill="#FFFFFF"
+            d="M16.6 5.8A4.4 4.4 0 0 1 15.5 3h-2.9v11.6a2.3 2.3 0 1 1-1.6-2.2V9.4a5.3 5.3 0 1 0 4.5 5.2V8.8a7.2 7.2 0 0 0 4.2 1.3V7.2a4.3 4.3 0 0 1-3.1-1.4Z"
+          />
         </svg>
       );
     case 'instagram':
       return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2Zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6Zm9.65 1.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" />
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            fill="#FFFFFF"
+            d="M12 3.8c2.7 0 3 0 4.1.06 1 .04 1.5.2 1.9.35.46.18.8.4 1.14.74.35.35.56.68.74 1.14.14.37.3.9.35 1.9.05 1.08.06 1.4.06 4.01s0 2.93-.06 4.01c-.04 1-.2 1.53-.35 1.9-.18.46-.4.8-.74 1.14a3.1 3.1 0 0 1-1.14.74c-.37.14-.9.3-1.9.35-1.08.05-1.4.06-4.1.06s-3 0-4.1-.06c-1-.04-1.53-.2-1.9-.35a3.1 3.1 0 0 1-1.14-.74 3.1 3.1 0 0 1-.74-1.14c-.14-.37-.3-.9-.35-1.9C3.8 14.93 3.8 14.6 3.8 12s0-2.93.06-4.01c.04-1 .2-1.53.35-1.9.18-.46.4-.8.74-1.14.35-.35.68-.56 1.14-.74.37-.14.9-.3 1.9-.35C9 3.8 9.3 3.8 12 3.8Zm0 3.7a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Zm0 7.4a2.9 2.9 0 1 1 0-5.8 2.9 2.9 0 0 1 0 5.8Zm5.75-7.6a1.05 1.05 0 1 1-2.1 0 1.05 1.05 0 0 1 2.1 0Z"
+          />
         </svg>
       );
     case 'pinterest':
       return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M12.017 2C6.486 2 2 6.486 2 12.017c0 4.242 2.636 7.868 6.356 9.327-.088-.792-.167-2.008.035-2.872.182-.781 1.176-4.983 1.176-4.983s-.3-.6-.3-1.487c0-1.393.808-2.433 1.814-2.433.855 0 1.268.642 1.268 1.412 0 .86-.548 2.146-.831 3.338-.236.998.5 1.812 1.484 1.812 1.782 0 3.151-1.879 3.151-4.59 0-2.4-1.724-4.078-4.186-4.078-2.852 0-4.526 2.139-4.526 4.35 0 .862.332 1.786.746 2.288.082.1.094.187.069.289-.076.316-.245.998-.278 1.137-.044.183-.146.222-.337.134-1.257-.585-2.043-2.422-2.043-3.898 0-3.174 2.306-6.088 6.649-6.088 3.491 0 6.204 2.488 6.204 5.813 0 3.469-2.187 6.26-5.223 6.26-1.02 0-1.979-.53-2.307-1.156l-.627 2.392c-.227.874-.841 1.97-1.252 2.638.943.292 1.944.449 2.982.449 5.531 0 10.017-4.486 10.017-10.017S17.548 2 12.017 2Z" />
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            fill="#FFFFFF"
+            d="M12.2 3C7.2 3 4.5 6.4 4.5 9.8c0 1.9.8 3.6 2.1 4.2.2.1.4 0 .4-.2l.3-1.2c0-.2 0-.3-.1-.5-.4-.5-.7-1.2-.7-2.1 0-2.7 2-5.1 5.3-5.1 2.9 0 4.5 1.8 4.5 4.2 0 3.1-1.4 5.7-3.4 5.7-1.1 0-2-.9-1.7-2.1.3-1.4.9-2.8.9-3.8 0-.9-.5-1.6-1.4-1.6-1.1 0-2 1.2-2 2.7 0 1 .3 1.7.3 1.7L7.6 17c-.4 1.6-.1 3.7 0 3.9 0 .1.2.1.2.1.1-.1 1.5-1.9 2-3.6l.8-3c.4.8 1.5 1.4 2.7 1.4 3.6 0 6-3.3 6-7.6C19.3 5.2 16.4 3 12.2 3Z"
+          />
         </svg>
       );
     case 'x':
       return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            fill="#FFFFFF"
+            d="M17.5 4h2.9l-6.3 7.2L21.5 20h-5.8l-4.5-5.9L6 20H3.1l6.8-7.7L2.8 4h5.9l4.1 5.4L17.5 4Zm-1 14.3h1.6L7.9 5.6H6.2l10.3 12.7Z"
+          />
         </svg>
       );
     case 'vimeo':
       return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M22.875 9.222c-.425 2.385-3.405 8.31-6.15 11.86-2.85 3.69-5.13 4.44-6.9 2.22-1.14-1.44-2.13-5.64-3.18-9.84-.66-2.64-1.56-2.55-2.67-1.74l-.93-1.2c1.86-1.65 3.72-3.54 4.86-3.66 1.29-.12 2.07.75 2.37 2.61.33 2.04.78 4.98 1.26 6.27.51 1.38 1.2 1.05 2.13-.39.9-1.41 1.44-2.85 1.56-3.66.15-1.14-.33-1.71-1.41-1.71-.51 0-1.05.12-1.62.33 1.08-3.51 3.12-5.22 6.12-5.13 2.22.06 3.27 1.5 2.565 4.042Z" />
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            fill="#FFFFFF"
+            d="M21.2 7.6c-.1 2-1.5 4.7-4.2 8.2-2.8 3.6-5.2 5.4-7.1 5.4-1.2 0-2.2-1.1-3-3.3l-1.6-6C4.7 9.7 4 8.6 3.3 8.6c-.2 0-.8.4-1.7 1.1L.6 8.4c1.1-.9 2.1-1.9 3.2-2.8 1.4-1.2 2.5-1.9 3.2-2 1.7-.2 2.7 1 3.1 3.5.4 2.7.7 4.4.9 5 .5 2.3 1.1 3.4 1.7 3.4.5 0 1.2-.8 2.1-2.3.9-1.5 1.4-2.6 1.5-3.4.1-1.3-.4-1.9-1.5-1.9-.5 0-1.1.1-1.7.4 1.1-3.6 3.2-5.4 6.4-5.3 2.3.1 3.4 1.6 3.2 4.6Z"
+          />
         </svg>
       );
     case 'reddit':
       return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10Zm6.67-10.42a1.46 1.46 0 0 0-2.47-1.05 7.12 7.12 0 0 0-3.85-1.23l.65-3.08 2.13.45a1 1 0 1 0 .14-.65l-2.41-.51a.32.32 0 0 0-.38.24l-.73 3.44a7.14 7.14 0 0 0-3.89 1.23 1.46 1.46 0 1 0-1.61 2.39 2.87 2.87 0 0 0 0 .44c0 2.24 2.61 4.06 5.83 4.06s5.83-1.82 5.83-4.06a2.87 2.87 0 0 0 0-.44 1.46 1.46 0 0 0 .76-1.23ZM9.67 13a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm5.58 2.66a3.85 3.85 0 0 1-3.25.92 3.85 3.85 0 0 1-3.25-.92.28.28 0 0 1 .4-.4c.67.67 2.09.91 2.85.91s2.18-.24 2.85-.91a.28.28 0 0 1 .4.4Zm-.92-2.66a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z" />
-        </svg>
-      );
-    case 'dailymotion':
-      return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M13.55 2v7.08c-.93-.97-2.2-1.48-3.68-1.48-3.15 0-5.62 2.57-5.62 5.95 0 3.39 2.47 5.95 5.62 5.95 1.54 0 2.81-.58 3.68-1.62V19h4.2V2h-4.2Zm-2.68 13.78c-1.49 0-2.52-1.08-2.52-2.23 0-1.23 1.03-2.24 2.52-2.24 1.45 0 2.54 1.01 2.54 2.24 0 1.15-1.09 2.23-2.54 2.23Z" />
-        </svg>
-      );
-    case 'twitch':
-      return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M4.265 3 3 6.236v13.223h4.502V22l2.531-2.541h3.939L21 12.395V3H4.265Zm15.047 8.55-2.812 2.813h-4.501l-2.532 2.53v-2.53H5.672V4.688h13.64v6.862Zm-2.812-4.613v4.922h-1.688V6.937h1.688Zm-4.5 0v4.922h-1.688V6.937H12Z" />
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            fill="#FFFFFF"
+            d="M20.6 12.2a2 2 0 0 0-3.4-1.4 9.7 9.7 0 0 0-4.9-1.5l.9-4.1 2.9.6a1.4 1.4 0 1 0 .2-1l-3.4-.7a.5.5 0 0 0-.6.4l-1 4.8a9.8 9.8 0 0 0-4.9 1.5 2 2 0 1 0-2.2 3.2 3.8 3.8 0 0 0-.1.9c0 3.2 3.6 5.8 8 5.8s8-2.6 8-5.8a3.8 3.8 0 0 0-.1-.9 2 2 0 0 0 .6-1.8ZM8.9 14a1.3 1.3 0 1 1 2.6 0 1.3 1.3 0 0 1-2.6 0Zm6.9 3.2a4.8 4.8 0 0 1-3.8 1.2 4.8 4.8 0 0 1-3.8-1.2.4.4 0 0 1 .6-.6 4 4 0 0 0 3.2 1 4 4 0 0 0 3.2-1 .4.4 0 0 1 .6.6Zm-.7-1.9a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6Z"
+          />
         </svg>
       );
     case 'soundcloud':
       return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M11.56 8.87V17h8.76c1.46 0 2.68-1.16 2.68-2.63 0-1.35-.98-2.46-2.29-2.61-.24-2.55-2.38-4.55-5-4.55-1.67 0-3.15.82-4.15 1.66ZM9.3 9.75c-.36 0-.65.29-.65.65v5.95c0 .36.29.65.65.65s.65-.29.65-.65V10.4c0-.36-.29-.65-.65-.65Zm-2.22 1.25c-.36 0-.65.29-.65.65v4.7c0 .36.29.65.65.65s.65-.29.65-.65v-4.7c0-.36-.29-.65-.65-.65Zm-2.22 1.3c-.36 0-.65.29-.65.65v3.4c0 .36.29.65.65.65s.65-.29.65-.65v-3.4c0-.36-.29-.65-.65-.65Zm-2.21 1.45c-.36 0-.65.29-.65.65v1.95c0 .36.29.65.65.65s.65-.29.65-.65V14.4c0-.36-.29-.65-.65-.65Z" />
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            fill="#FFFFFF"
+            d="M11.6 8.3a.6.6 0 0 0-.6.6v7.5a.6.6 0 0 0 .6.6h7.2a3 3 0 0 0 .4-6 4.4 4.4 0 0 0-7.6-2.7ZM9.1 10.2a.6.6 0 0 0-.6.6v5.6a.6.6 0 0 0 1.2 0v-5.6a.6.6 0 0 0-.6-.6Zm-2.4 1.2a.6.6 0 0 0-.6.6v4.4a.6.6 0 1 0 1.2 0V12a.6.6 0 0 0-.6-.6Zm-2.4 1.4a.6.6 0 0 0-.6.6v3a.6.6 0 1 0 1.2 0v-3a.6.6 0 0 0-.6-.6Z"
+          />
+        </svg>
+      );
+    case 'twitch':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            fill="#FFFFFF"
+            d="M4.5 3 3 6.8v12.6h4.2V22l2.7-2.6h3.4l5.7-5.6V3H4.5Zm12.7 9.9-2.8 2.8H10l-2.3 2.2v-2.2H5.2V4.8h12v8.1Zm-2.9-5.3h-1.8v4.6h1.8V7.6Zm-4.1 0H8.4v4.6h1.8V7.6Z"
+          />
+        </svg>
+      );
+    case 'dailymotion':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            fill="#FFFFFF"
+            d="M14.2 3.4v6.2a4.6 4.6 0 0 0-3.2-1.2c-2.9 0-5.1 2.4-5.1 5.6 0 3.2 2.2 5.6 5.1 5.6 1.4 0 2.5-.5 3.3-1.4v1.1h3.5V3.4h-3.6Zm-2.4 13.1c-1.5 0-2.5-1.1-2.5-2.6 0-1.6 1-2.7 2.5-2.7s2.5 1.1 2.5 2.7c0 1.5-1 2.6-2.5 2.6Z"
+          />
         </svg>
       );
     case 'bilibili':
       return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M17.813 4.653h.854c1.51.054 2.769.578 3.773 1.574 1.004.995 1.524 2.249 1.56 3.76v7.36c-.036 1.51-.556 2.769-1.56 3.773s-2.262 1.524-3.773 1.56H5.333c-1.51-.036-2.769-.556-3.773-1.56S.036 18.858 0 17.347v-7.36c.036-1.511.556-2.765 1.56-3.76 1.004-.996 2.262-1.52 3.773-1.574h.774l-1.174-1.12a1.234 1.234 0 0 1-.373-.906c0-.356.124-.658.373-.907l.027-.027c.267-.249.573-.373.92-.373.347 0 .653.124.92.373L9.653 4.44c.071.071.134.142.187.213h4.267a.836.836 0 0 1 .16-.213l2.853-2.747c.267-.249.573-.373.92-.373.347 0 .662.151.929.4.267.249.391.551.391.907 0 .355-.124.657-.373.906l-1.174 1.12ZM5.333 7.24c-.746.018-1.373.276-1.88.773-.506.498-.769 1.13-.786 1.894v7.52c.017.764.28 1.395.786 1.893.507.498 1.134.756 1.88.773h13.334c.746-.017 1.373-.275 1.88-.773.506-.498.769-1.129.786-1.893v-7.52c-.017-.765-.28-1.396-.786-1.894-.507-.497-1.134-.755-1.88-.773H5.333ZM8 11.107c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c.017-.391.15-.711.4-.96.249-.249.56-.373.933-.373Zm8 0c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c.017-.391.15-.711.4-.96.249-.249.56-.373.933-.373Z" />
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            fill="#FFFFFF"
+            d="M8.4 4.2 10.6 6.4h2.8l2.2-2.2a.9.9 0 0 1 1.3 1.3l-1.1 1.1h2.4A2.8 2.8 0 0 1 21 9.4v7.8a2.8 2.8 0 0 1-2.8 2.8H5.8A2.8 2.8 0 0 1 3 17.2V9.4a2.8 2.8 0 0 1 2.8-2.8h2.4L7.1 5.5a.9.9 0 1 1 1.3-1.3ZM5.8 8.4a1 1 0 0 0-1 1v7.8a1 1 0 0 0 1 1h12.4a1 1 0 0 0 1-1V9.4a1 1 0 0 0-1-1H5.8Zm3.1 2.9a1.1 1.1 0 0 1 1.1 1.1v1.7a1.1 1.1 0 1 1-2.2 0v-1.7a1.1 1.1 0 0 1 1.1-1.1Zm6.2 0a1.1 1.1 0 0 1 1.1 1.1v1.7a1.1 1.1 0 1 1-2.2 0v-1.7a1.1 1.1 0 0 1 1.1-1.1Z"
+          />
         </svg>
       );
     default:
-      return null;
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <polygon points="8,5 19,12 8,19" fill="#FFFFFF" />
+        </svg>
+      );
   }
+}
+
+/**
+ * 3D Gel Frosted-Glass & Jelly Platform Tile — matches our Style 2 & Style 3 Retina mocks!
+ */
+export function GelPlatformTile({ id, size = 56, className = '' }) {
+  const glyphSize = Math.round(size * 0.49);
+  return (
+    <span
+      className={`gel-3d-tile gel-${id} ${className}`}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.31),
+      }}
+      aria-hidden="true"
+    >
+      <span className="gel-3d-gloss" />
+      <span className="gel-3d-gleam" />
+      <span className="gel-3d-glyph">
+        <PlatformGlyph id={id} size={glyphSize} />
+      </span>
+    </span>
+  );
+}
+
+// Backwards-compatible alias
+export function PlatformIcon({ id, size = 24 }) {
+  return <PlatformGlyph id={id} size={size} />;
 }
