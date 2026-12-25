@@ -3238,3 +3238,384 @@ textarea {
     align-items: flex-start;
   }
 }
+
+
+/* ── INSTAGRAM HD PHOTO & MULTI-SLIDE CAROUSEL GALLERY ────────────────────── */
+.photo-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.photo-slide-card {
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+
+.photo-slide-img-wrap {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  background: #06070b;
+  overflow: hidden;
+}
+
+.photo-slide-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-slide-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(7, 8, 12, 0.8);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.photo-slide-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+}
+
+@media (max-width: 760px) {
+  .photo-gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+
+/* ── TELEGRAM 3D GEL TILE + ANTI-BOT HUMAN SHIELD + REEL CLIP STUDIO ──────── */
+.gel-telegram {
+  background: linear-gradient(145deg, rgba(56, 189, 248, 0.95), rgba(2, 132, 199, 0.92));
+  box-shadow:
+    0 18px 32px -10px rgba(34, 158, 217, 0.56),
+    inset 0 2px 4px rgba(255, 255, 255, 0.74),
+    inset 0 -6px 14px rgba(7, 89, 133, 0.42);
+}
+
+.hp-field {
+  position: absolute !important;
+  left: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.human-shield-bar {
+  position: relative;
+  z-index: 2;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 15px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.human-shield-bar.verified {
+  border-color: rgba(16, 185, 129, 0.34);
+  background: rgba(16, 185, 129, 0.06);
+}
+
+.human-check-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.81rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 0;
+}
+
+.human-check-btn.verified {
+  color: #10b981;
+  cursor: default;
+}
+
+.human-checkbox {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-card);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.human-check-btn:hover:not(.verified) .human-checkbox {
+  border-color: var(--accent);
+}
+
+.human-check-btn.verified .human-checkbox {
+  border-color: rgba(16, 185, 129, 0.5);
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.terms-micro-note {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.terms-micro-note button {
+  border: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+  text-decoration: underline;
+  font-size: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* ── REEL & SHORTS CLIP CUTTER STUDIO ─────────────────────────────────────── */
+.clip-studio-card {
+  padding: 26px;
+  border-radius: 26px;
+  background: var(--bg-elevated);
+  backdrop-filter: blur(22px);
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
+}
+
+.clip-dropzone {
+  padding: 40px 24px;
+  border-radius: 20px;
+  border: 1.5px dashed var(--border-strong);
+  background: var(--bg-card);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: border-color 0.25s ease, background-color 0.25s ease, transform 0.25s ease;
+}
+
+.clip-dropzone:hover {
+  border-color: var(--accent-border);
+  background: var(--bg-card-hover);
+  transform: translateY(-2px);
+}
+
+.clip-drop-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.clip-dropzone h3 {
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  margin: 0;
+}
+
+.clip-dropzone p {
+  margin: 0 0 8px;
+  font-size: 0.86rem;
+  color: var(--ink-secondary);
+  max-width: 520px;
+}
+
+.clip-workspace {
+  display: grid;
+  grid-template-columns: 0.92fr 1.08fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.clip-player-frame {
+  border-radius: 18px;
+  overflow: hidden;
+  background: #06070b;
+  border: 1px solid var(--border);
+  max-height: 360px;
+  display: flex;
+  justify-content: center;
+}
+
+.clip-player-frame video {
+  width: 100%;
+  max-height: 360px;
+  display: block;
+}
+
+.clip-file-bar {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.clip-file-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  min-width: 0;
+}
+
+.clip-file-info strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 210px;
+}
+
+.clip-file-info span {
+  color: var(--ink-muted);
+  font-size: 0.74rem;
+}
+
+.clip-controls-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.clip-preset-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.clip-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.clip-item {
+  padding: 12px 13px;
+  border-radius: 15px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.clip-item.done {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.clip-item-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+}
+
+.clip-item-title span {
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+}
+
+.clip-item-time {
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+  margin-top: 2px;
+}
+
+.clip-item-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.custom-trim-box {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+}
+
+.trim-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.84rem;
+}
+
+.trim-slider-row input[type='range'] {
+  width: 100%;
+  accent-color: #a78bfa;
+}
+
+@media (max-width: 860px) {
+  .clip-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .clip-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .clip-studio-card {
+    padding: 16px;
+  }
+
+  .clip-dropzone {
+    padding: 28px 16px;
+  }
+
+  .human-shield-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
