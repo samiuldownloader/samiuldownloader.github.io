@@ -85,7 +85,7 @@ function buildPageHtml(page) {
         creator: {
           '@type': 'Person',
           name: 'Samiul Fahim',
-          url: 'https://www.facebook.com/m.samiulfahim31',
+          url: 'https://www.facebook.com/SamiulXFahim',
         },
         description: page.metaDescription,
       },
