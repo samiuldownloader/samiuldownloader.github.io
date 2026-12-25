@@ -8,7 +8,8 @@ const DOWNLOADER_LINKS = [
   { label: 'YouTube 4K & Shorts', pageKey: 'youtube', href: '/youtube-video-downloader/' },
   { label: 'Facebook Reels & HD', pageKey: 'facebook', href: '/facebook-video-downloader/' },
   { label: 'TikTok No Watermark', pageKey: 'tiktok', href: '/tiktok-video-downloader/' },
-  { label: 'Instagram Reels HD', pageKey: 'instagram', href: '/instagram-video-downloader/' },
+  { label: 'Instagram Reels & Photos', pageKey: 'instagram', href: '/instagram-video-downloader/' },
+  { label: 'Telegram Videos', pageKey: 'telegram', href: '/telegram-video-downloader/' },
   { label: 'Pinterest Video & Pins', pageKey: 'pinterest', href: '/pinterest-video-downloader/' },
   { label: 'HD Thumbnail Grabber', pageKey: 'thumbnail', href: '/youtube-thumbnail-downloader/' },
 ];
@@ -17,17 +18,9 @@ export default function Footer({ onNavigatePage, onOpenModal }) {
   return (
     <footer className="site-footer">
       <div className="container">
-        {/* Creator Spotlight Banner (ONLY Facebook!) */}
+        {/* Clean Minimal Creator Bar — NO Avatar Photo, ONLY Official Facebook Profile */}
         <div className="creator-spotlight">
           <div className="creator-left">
-            <div className="avatar-frame">
-              <img
-                src={BRAND.creator.avatar}
-                alt={BRAND.creator.name}
-                className="creator-avatar"
-                referrerPolicy="no-referrer"
-              />
-            </div>
             <div>
               <div className="creator-title-row">
                 <h3>{BRAND.creator.name}</h3>
@@ -71,8 +64,8 @@ export default function Footer({ onNavigatePage, onOpenModal }) {
               </div>
             </a>
             <p className="footer-desc">
-              Bangladesh&apos;s cleanest ad-free 4K video, audio &amp; HD thumbnail downloader.
-              Built with zero-log privacy for creators, editors, and everyday users.
+              Ad-free 4K video, HD photo, Telegram media &amp; Reel clip studio built with zero-log
+              privacy and anti-bot security.
             </p>
             <a
               href={BRAND.creator.facebook}
@@ -111,19 +104,19 @@ export default function Footer({ onNavigatePage, onOpenModal }) {
             <h4>Explore</h4>
             <ul>
               <li>
-                <a href="#platforms">Supported Platforms (12+)</a>
+                <a href="#clip-studio">Reel Clip Cutter (10s/15s)</a>
+              </li>
+              <li>
+                <a href="#platforms">Supported Platforms (13+)</a>
               </li>
               <li>
                 <a href="#reviews">Verified Reviews</a>
               </li>
               <li>
-                <a href="#security">Zero-Log Security</a>
+                <a href="#security">Anti-Bot &amp; Zero-Log Security</a>
               </li>
               <li>
                 <a href="#faq">Quick FAQ</a>
-              </li>
-              <li>
-                <a href="#coming-soon">Studio v2.0 Roadmap</a>
               </li>
             </ul>
           </div>
@@ -133,7 +126,7 @@ export default function Footer({ onNavigatePage, onOpenModal }) {
             <div className="footer-standards">
               <div className="standard-row">
                 <Sparkles size={14} />
-                <span>Up to 4K 60fps Ultra HD</span>
+                <span>Up to 4K 60fps &amp; HD Photos</span>
               </div>
               <div className="standard-row">
                 <Zap size={14} />
@@ -141,7 +134,7 @@ export default function Footer({ onNavigatePage, onOpenModal }) {
               </div>
               <div className="standard-row">
                 <ShieldCheck size={14} />
-                <span>Zero Ads · No Watermarks</span>
+                <span>Anti-Bot Human Shield</span>
               </div>
               <div className="standard-row">
                 <Lock size={14} />
@@ -161,7 +154,10 @@ export default function Footer({ onNavigatePage, onOpenModal }) {
               Privacy Policy
             </button>
             <button type="button" onClick={() => onOpenModal?.('terms')}>
-              Terms of Use
+              Terms &amp; Anti-Abuse
+            </button>
+            <button type="button" onClick={() => onOpenModal?.('dmca')}>
+              Copyright / DMCA
             </button>
           </div>
         </div>
