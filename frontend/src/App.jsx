@@ -41,6 +41,7 @@ import {
 } from './components/PlatformIcons';
 import SilkCanvas from './components/SilkCanvas';
 import ReviewMarquee from './components/ReviewMarquee';
+import ReelSplitter from './components/ReelSplitter';
 import Footer from './components/Footer';
 import AdminVault from './components/AdminVault';
 import {
@@ -50,15 +51,33 @@ import {
 } from './data/seoPages';
 
 const THEME_KEY = 'samiul_dl_theme_v6';
+const HUMAN_TOKEN_KEY = 'samiul_human_shield_v7';
 const SECRET_ADMIN_HASH = '#/samiul-admin';
-const HERO_DOCK_IDS = ['youtube', 'facebook', 'tiktok', 'instagram', 'pinterest', 'x'];
+const HERO_DOCK_IDS = ['youtube', 'facebook', 'tiktok', 'instagram', 'telegram', 'pinterest'];
 const PLATFORM_TO_SEO_KEY = {
   youtube: 'youtube',
   facebook: 'facebook',
   tiktok: 'tiktok',
   instagram: 'instagram',
+  telegram: 'telegram',
   pinterest: 'pinterest',
 };
+
+async function solvePowChallenge(nonce, difficulty = 3) {
+  const prefix = '0'.repeat(difficulty);
+  const enc = new TextEncoder();
+  for (let i = 0; i < 200000; i++) {
+    const cand = i.toString(36);
+    const buf = await crypto.subtle.digest('SHA-256', enc.encode(`${nonce}:${cand}`));
+    const bytes = new Uint8Array(buf);
+    let hex = '';
+    for (let b = 0; b < 4; b++) {
+      hex += bytes[b].toString(16).padStart(2, '0');
+    }
+    if (hex.startsWith(prefix)) return cand;
+  }
+  throw new Error('Verification check timed out.');
+}
 
 function injectGoogleAnalytics(gaId) {
   if (!gaId || !/^G-[A-Z0-9]+$/i.test(gaId.trim())) return;
@@ -100,8 +119,26 @@ export default function App() {
     () => window.location.hash === SECRET_ADMIN_HASH
   );
 
-  // Ephemeral signed handshake token
+  // Ephemeral signed handshake token & Anti-Bot Human Shield
   const sessionTokenRef = useRef('');
+  const challengeRef = useRef(null);
+  const humanTokenRef = useRef('');
+  const [humanVerified, setHumanVerified] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem(HUMAN_TOKEN_KEY) || '';
+      if (saved) {
+        humanTokenRef.current = saved;
+        return true;
+      }
+    } catch {
+      // ignore
+    }
+    return false;
+  });
+  const [verifyingHuman, setVerifyingHuman] = useState(false);
+  const [honeypot, setHoneypot] = useState('');
+  const [analyzeStatus, setAnalyzeStatus] = useState('Analyzing link in studio quality...');
+  const pendingUrlRef = useRef('');
   const analyzeAbortRef = useRef(null);
   const logoTapsRef = useRef({ count: 0, last: 0 });
   const consoleRef = useRef(null);
@@ -121,6 +158,7 @@ export default function App() {
   const [job, setJob] = useState(null);
   const [activeFormatId, setActiveFormatId] = useState(null);
   const [thumbBusy, setThumbBusy] = useState(false);
+  const [photoBusyId, setPhotoBusyId] = useState('');
   const blobUrlRef = useRef('');
   const pollTimerRef = useRef(null);
   const inputRef = useRef(null);
@@ -203,33 +241,99 @@ export default function App() {
     };
   }, []);
 
-  // Signed session handshake + live config fetch
+  // Signed session handshake + live config fetch (with automatic silent wake-up retry for Render Free Tier!)
   const initSession = useCallback(async () => {
-    try {
-      const res = await fetch(apiUrl('/api/s/init'), { method: 'POST' });
-      if (!res.ok) return '';
-      const data = await res.json();
-      if (data.session_token) {
-        sessionTokenRef.current = data.session_token;
-      }
-      if (data.config) {
-        setPublicConfig((prev) => ({ ...prev, ...data.config }));
-        if (data.config.ga_measurement_id) {
-          injectGoogleAnalytics(data.config.ga_measurement_id);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await fetch(apiUrl('/api/s/init'), { method: 'POST' });
+        if (!res.ok) {
+          if (res.status >= 500 && attempt < 2) {
+            await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+            continue;
+          }
+          return '';
+        }
+        const data = await res.json();
+        if (data.session_token) {
+          sessionTokenRef.current = data.session_token;
+        }
+        if (data.challenge) {
+          challengeRef.current = data.challenge;
+        }
+        if (data.config) {
+          setPublicConfig((prev) => ({ ...prev, ...data.config }));
+          if (data.config.ga_measurement_id) {
+            injectGoogleAnalytics(data.config.ga_measurement_id);
+          }
+        }
+        return data.session_token || '';
+      } catch {
+        if (attempt < 2) {
+          await new Promise((r) => setTimeout(r, 2200 * (attempt + 1)));
         }
       }
-      return data.session_token || '';
-    } catch {
-      return '';
     }
+    return '';
   }, [apiUrl]);
+
+  // Interactive 1-Click Human Anti-Bot Verification (Cryptographic SHA-256 PoW)
+  const runHumanVerification = useCallback(async () => {
+    if (verifyingHuman) return humanTokenRef.current;
+    setVerifyingHuman(true);
+    setError('');
+    try {
+      let ch = challengeRef.current;
+      if (!ch) {
+        const cr = await fetch(apiUrl('/api/s/challenge'), { method: 'POST' });
+        if (cr.ok) ch = await cr.json();
+      }
+      if (!ch?.challenge_id || !ch?.nonce) {
+        await initSession();
+        ch = challengeRef.current;
+      }
+      if (!ch?.challenge_id) {
+        throw new Error('Waking security shield — please tap Verify once more.');
+      }
+      const sol = await solvePowChallenge(ch.nonce, ch.difficulty || 3);
+      const vr = await fetch(apiUrl('/api/s/verify'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          challenge_id: ch.challenge_id,
+          solution: sol,
+          honeypot,
+        }),
+      });
+      const vdata = await vr.json().catch(() => ({}));
+      if (!vr.ok || !vdata.human_token) {
+        challengeRef.current = null;
+        throw new Error(vdata.detail || 'Human verification failed. Please tap again.');
+      }
+      challengeRef.current = null;
+      humanTokenRef.current = vdata.human_token;
+      setHumanVerified(true);
+      try {
+        sessionStorage.setItem(HUMAN_TOKEN_KEY, vdata.human_token);
+      } catch {
+        // ignore
+      }
+      return vdata.human_token;
+    } catch (err) {
+      setError(err?.message || 'Could not complete security check. Please tap again.');
+      return '';
+    } finally {
+      setVerifyingHuman(false);
+    }
+  }, [apiUrl, honeypot, initSession, verifyingHuman]);
 
   useEffect(() => {
     if (DEFAULT_PUBLIC_CONFIG.ga_measurement_id) {
       injectGoogleAnalytics(DEFAULT_PUBLIC_CONFIG.ga_measurement_id);
     }
+    // Pre-warm cloud server silently on page open so 1st click is instant!
+    fetch(apiUrl('/api/health')).catch(() => {});
     initSession();
-  }, [initSession]);
+  }, [apiUrl, initSession]);
 
   useEffect(() => {
     return () => {
@@ -250,26 +354,61 @@ export default function App() {
     el.style.setProperty('--my', `${y.toFixed(1)}%`);
   };
 
+  // Resilient authedFetch: auto-refreshes tokens & retries transient 5xx/cold-start blips seamlessly!
   const authedFetch = useCallback(
-    async (path, options = {}) => {
+    async (path, options = {}, { retries = 2 } = {}) => {
       let tok = sessionTokenRef.current;
       if (!tok) {
         tok = await initSession();
       }
-      const doReq = (t) =>
+      const doReq = (t, hTok) =>
         fetch(apiUrl(path), {
           ...options,
           headers: {
             ...(options.headers || {}),
             ...(t ? { 'X-Client-Auth': t } : {}),
+            ...(hTok ? { 'X-Human-Token': hTok } : {}),
           },
         });
-      let res = await doReq(tok);
-      if (res.status === 403) {
-        tok = await initSession();
-        if (tok) res = await doReq(tok);
+
+      let lastErr = null;
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+          let res = await doReq(tok, humanTokenRef.current);
+          if (res.status === 403) {
+            const cloneData = await res.clone().json().catch(() => ({}));
+            const det = String(cloneData.detail || '').toLowerCase();
+            if (det.includes('human')) {
+              humanTokenRef.current = '';
+              setHumanVerified(false);
+              try {
+                sessionStorage.removeItem(HUMAN_TOKEN_KEY);
+              } catch {
+                // ignore
+              }
+              return res;
+            }
+            tok = await initSession();
+            if (tok) res = await doReq(tok, humanTokenRef.current);
+          }
+          if (res.status >= 500 && attempt < retries) {
+            setAnalyzeStatus('Waking studio engine — retrying automatically...');
+            await new Promise((r) => setTimeout(r, 2400 * (attempt + 1)));
+            tok = (await initSession()) || tok;
+            continue;
+          }
+          return res;
+        } catch (err) {
+          if (err?.name === 'AbortError') throw err;
+          lastErr = err;
+          if (attempt < retries) {
+            setAnalyzeStatus('Connecting to studio server — retrying...');
+            await new Promise((r) => setTimeout(r, 2400 * (attempt + 1)));
+            tok = (await initSession()) || tok;
+          }
+        }
       }
-      return res;
+      throw lastErr || new Error('Network error.');
     },
     [apiUrl, initSession]
   );
@@ -317,6 +456,13 @@ export default function App() {
         return;
       }
 
+      // Require quick 1-tap Human Anti-Bot Verification before processing links
+      if (!humanTokenRef.current) {
+        pendingUrlRef.current = clean;
+        setError('Please tap "I\'m Human" below once to verify and start instantly.');
+        return;
+      }
+
       if (analyzeAbortRef.current) analyzeAbortRef.current.abort();
       if (pollTimerRef.current) {
         clearInterval(pollTimerRef.current);
@@ -327,32 +473,58 @@ export default function App() {
       analyzeAbortRef.current = controller;
 
       setError('');
+      setAnalyzeStatus('Analyzing link in studio quality...');
       setAnalyzing(true);
       setJob(null);
       setActiveFormatId(null);
 
       try {
-        const res = await authedFetch('/api/analyze', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: clean }),
-          signal: controller.signal,
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(data.detail || 'Could not process this link.');
+        let data = null;
+        let lastErrMsg = '';
+        // Automatic first-attempt resilience retry (fixes 1st-click error bug completely!)
+        for (let attempt = 0; attempt < 2; attempt++) {
+          if (attempt === 1) {
+            setAnalyzeStatus('Optimizing extraction — retrying automatically...');
+            await new Promise((r) => setTimeout(r, 900));
+          }
+          const res = await authedFetch(
+            '/api/analyze',
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ url: clean }),
+              signal: controller.signal,
+            },
+            { retries: 2 }
+          );
+          const json = await res.json().catch(() => ({}));
+          if (res.ok) {
+            data = json;
+            break;
+          }
+          lastErrMsg = json.detail || 'Could not process this link.';
+          if (res.status === 400 || res.status === 403) {
+            throw new Error(lastErrMsg);
+          }
+        }
+        if (!data) {
+          throw new Error(lastErrMsg || 'Could not process this link right now.');
         }
         if (controller.signal.aborted) return;
         const isShortUrl =
           /\/(shorts|reel|reels)\//i.test(clean) || /tiktok\.com/i.test(clean);
         setThumbMeta({ w: 0, h: 0, vertical: isShortUrl });
         setMedia(data);
-        if (seoPage.slug === 'youtube-thumbnail-downloader' && data.thumbnail) {
+        if (data.is_photo_post && data.photos?.length) {
+          setActiveMode('photos');
+        } else if (seoPage.slug === 'youtube-thumbnail-downloader' && data.thumbnail) {
           setActiveMode('thumbnail');
         } else if (data.formats?.video?.length) {
           setActiveMode('video');
         } else if (data.formats?.audio?.length) {
           setActiveMode('audio');
+        } else if (data.photos?.length) {
+          setActiveMode('photos');
         } else if (data.thumbnail) {
           setActiveMode('thumbnail');
         }
@@ -524,6 +696,86 @@ export default function App() {
     }
   };
 
+  const downloadHdPhoto = async (photo, indexNum = 1) => {
+    if (!photo?.url || photoBusyId) return;
+    const key = photo.id || `p_${indexNum}`;
+    setPhotoBusyId(key);
+    setError('');
+    try {
+      const res = await authedFetch('/api/thumbnail', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          thumbnail_url: photo.url,
+          title: media?.title || 'Instagram Photo',
+          video_url: media?.webpage_url || url.trim(),
+          kind: 'photo',
+          slide_index: indexNum,
+        }),
+      });
+      if (!res.ok) throw new Error('Could not save original HD photo.');
+      const headerName = res.headers.get('X-Filename');
+      const fname = headerName
+        ? decodeURIComponent(headerName)
+        : `${media?.title || 'Instagram Photo'}${indexNum > 1 ? ` - Photo ${indexNum}` : ''} (Samiul Downloader).jpg`;
+      const blob = await res.blob();
+      const bUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = bUrl;
+      a.download = fname;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(bUrl), 15000);
+    } catch (err) {
+      setError(err?.message || 'HD photo download failed.');
+    } finally {
+      setPhotoBusyId('');
+    }
+  };
+
+  const downloadAllPhotos = async () => {
+    const list = media?.photos || [];
+    if (!list.length || photoBusyId) return;
+    setPhotoBusyId('ALL');
+    setError('');
+    try {
+      for (let i = 0; i < list.length; i++) {
+        const photo = list[i];
+        const res = await authedFetch('/api/thumbnail', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            thumbnail_url: photo.url,
+            title: media?.title || 'Instagram Photo',
+            video_url: media?.webpage_url || url.trim(),
+            kind: 'photo',
+            slide_index: i + 1,
+          }),
+        });
+        if (!res.ok) continue;
+        const headerName = res.headers.get('X-Filename');
+        const fname = headerName
+          ? decodeURIComponent(headerName)
+          : `${media?.title || 'Instagram Photo'} - Photo ${i + 1} (Samiul Downloader).jpg`;
+        const blob = await res.blob();
+        const bUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = bUrl;
+        a.download = fname;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(bUrl), 15000);
+        await new Promise((r) => setTimeout(r, 320));
+      }
+    } catch (err) {
+      setError(err?.message || 'Could not save all photos.');
+    } finally {
+      setPhotoBusyId('');
+    }
+  };
+
   const downloadHdThumbnail = async () => {
     if (!media?.thumbnail || thumbBusy) return;
     setThumbBusy(true);
@@ -645,6 +897,9 @@ export default function App() {
             </button>
 
             <nav className="nav-links" aria-label="Main Navigation">
+              <a href="#clip-studio" className="nav-item">
+                Clip Studio
+              </a>
               <a href="#platforms" className="nav-item">
                 Platforms
               </a>
@@ -754,7 +1009,10 @@ export default function App() {
                       type="url"
                       className="console-input"
                       value={url}
-                      onFocus={(e) => e.target.select()}
+                      onFocus={(e) => {
+                        e.target.select();
+                        if (!sessionTokenRef.current) initSession();
+                      }}
                       onPaste={(e) => {
                         const pasted = e.clipboardData.getData('text')?.trim();
                         if (pasted && isValidHttpUrl(pasted)) {
@@ -825,6 +1083,57 @@ export default function App() {
                   </button>
                 </form>
 
+                {/* Hidden Bot Honeypot Field (never visible to real humans) */}
+                <input
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  className="hp-field"
+                  aria-hidden="true"
+                />
+
+                {/* Interactive Anti-Bot Human Shield Bar */}
+                <div className={`human-shield-bar ${humanVerified ? 'verified' : ''}`}>
+                  <button
+                    type="button"
+                    className={`human-check-btn ${humanVerified ? 'verified' : ''}`}
+                    disabled={verifyingHuman}
+                    onClick={async () => {
+                      if (humanVerified) return;
+                      const tok = await runHumanVerification();
+                      if (tok && (pendingUrlRef.current || isValidHttpUrl(url))) {
+                        const target = pendingUrlRef.current || url.trim();
+                        pendingUrlRef.current = '';
+                        analyzeUrl(target);
+                      }
+                    }}
+                  >
+                    <span className="human-checkbox">
+                      {verifyingHuman ? (
+                        <Loader2 size={13} className="spin" />
+                      ) : humanVerified ? (
+                        <CheckCircle2 size={14} color="#10B981" />
+                      ) : null}
+                    </span>
+                    <span>
+                      {verifyingHuman
+                        ? 'Verifying browser...'
+                        : humanVerified
+                          ? "Human Verified · Anti-Bot Shield Active"
+                          : "I'm Human — Tap once to verify (Anti-Bot Check)"}
+                    </span>
+                  </button>
+
+                  <span className="terms-micro-note">
+                    By using this tool, you agree to our{' '}
+                    <button type="button" onClick={() => setModal('terms')}>
+                      Terms &amp; Anti-Abuse Policy
+                    </button>
+                  </span>
+                </div>
+
                 <div className="console-meta-bar">
                   <div className="meta-tags">
                     {detectedPlatform ? (
@@ -838,8 +1147,9 @@ export default function App() {
                     ) : (
                       <>
                         <span>4K &amp; Shorts</span>
+                        <span>IG HD Photos</span>
+                        <span>Telegram HD</span>
                         <span>No Watermark</span>
-                        <span>HD Thumbnail</span>
                         <span>320kbps MP3</span>
                       </>
                     )}
@@ -904,20 +1214,24 @@ export default function App() {
               <div className="analyzing-card" role="status" aria-live="polite">
                 <Loader2 size={20} className="spin" />
                 <div>
-                  <strong>Analyzing link in studio quality...</strong>
-                  <span>Detecting 4K / HD formats &amp; original title</span>
+                  <strong>{analyzeStatus}</strong>
+                  <span>Auto-retry active · Detecting 4K / HD formats &amp; original title</span>
                 </div>
               </div>
             )}
 
-            {/* Media Analysis Result Panel (Smart 9:16 + 16:9 & Zero Duplicate HD Thumbnail) */}
+            {/* Media Analysis Result Panel (Smart 9:16 + 16:9, HD Photos/Carousel & Zero Duplicate Thumbnail) */}
             {media && (
               <div className="result-panel" id="results">
                 <div
                   className="media-header"
-                  style={activeMode === 'thumbnail' ? { gridTemplateColumns: '1fr' } : undefined}
+                  style={
+                    activeMode === 'thumbnail' || activeMode === 'photos'
+                      ? { gridTemplateColumns: '1fr' }
+                      : undefined
+                  }
                 >
-                  {activeMode !== 'thumbnail' && (
+                  {activeMode !== 'thumbnail' && activeMode !== 'photos' && (
                     <div className={`thumb-box ${thumbMeta.vertical ? 'vertical' : ''}`}>
                       {media.thumbnail && (
                         <img
@@ -988,27 +1302,47 @@ export default function App() {
                 <div className="formats-body">
                   <div className="mode-bar">
                     <div className="segmented" role="tablist">
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={activeMode === 'video'}
-                        className={`seg-btn ${activeMode === 'video' ? 'active' : ''}`}
-                        onClick={() => setActiveMode('video')}
-                      >
-                        <Film size={15} />
-                        <span>Video · MP4</span>
-                      </button>
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={activeMode === 'audio'}
-                        className={`seg-btn ${activeMode === 'audio' ? 'active' : ''}`}
-                        onClick={() => setActiveMode('audio')}
-                      >
-                        <Music size={15} />
-                        <span>Audio · MP3</span>
-                      </button>
-                      {media.thumbnail && (
+                      {!media.is_photo_post && (
+                        <>
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={activeMode === 'video'}
+                            className={`seg-btn ${activeMode === 'video' ? 'active' : ''}`}
+                            onClick={() => setActiveMode('video')}
+                          >
+                            <Film size={15} />
+                            <span>Video · MP4</span>
+                          </button>
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={activeMode === 'audio'}
+                            className={`seg-btn ${activeMode === 'audio' ? 'active' : ''}`}
+                            onClick={() => setActiveMode('audio')}
+                          >
+                            <Music size={15} />
+                            <span>Audio · MP3</span>
+                          </button>
+                        </>
+                      )}
+                      {media.photos?.length > 0 && (
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={activeMode === 'photos'}
+                          className={`seg-btn ${activeMode === 'photos' ? 'active' : ''}`}
+                          onClick={() => setActiveMode('photos')}
+                        >
+                          <ImageIcon size={15} />
+                          <span>
+                            {media.photos.length > 1
+                              ? `HD Photos (${media.photos.length})`
+                              : 'Original HD Photo'}
+                          </span>
+                        </button>
+                      )}
+                      {media.thumbnail && !media.photos?.length && (
                         <button
                           type="button"
                           role="tab"
@@ -1023,13 +1357,117 @@ export default function App() {
                     </div>
 
                     <span className="mode-hint">
-                      {activeMode === 'thumbnail'
-                        ? 'Inspect full-resolution cover before saving'
-                        : 'Tap any quality card for instant direct save'}
+                      {activeMode === 'photos'
+                        ? 'Original maximum-resolution photos · Zero compression'
+                        : activeMode === 'thumbnail'
+                          ? 'Inspect full-resolution cover before saving'
+                          : 'Tap any quality card for instant direct save'}
                     </span>
                   </div>
 
-                  {activeMode === 'thumbnail' && media.thumbnail ? (
+                  {activeMode === 'photos' && media.photos?.length > 0 ? (
+                    <div className="hd-thumb-panel">
+                      {media.photos.length === 1 ? (
+                        <>
+                          <div className="hd-cover-stage">
+                            <img
+                              src={media.photos[0].url}
+                              alt={`${media.title} Original HD Photo`}
+                              referrerPolicy="no-referrer"
+                            />
+                            <span className="hd-res-badge">
+                              {media.photos[0].label || 'ORIGINAL HD'} · {media.platform}
+                            </span>
+                          </div>
+                          <div className="hd-thumb-foot">
+                            <div>
+                              <div className="hd-thumb-title">Original Maximum HD Photo</div>
+                              <div className="hd-thumb-sub">
+                                Uncompressed full quality · Unlimited free downloads.
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              className="btn-primary sm"
+                              onClick={() => downloadHdPhoto(media.photos[0], 1)}
+                              disabled={Boolean(photoBusyId)}
+                            >
+                              {photoBusyId ? (
+                                <Loader2 size={15} className="spin" />
+                              ) : (
+                                <Download size={15} />
+                              )}
+                              <span>{photoBusyId ? 'Saving HD...' : 'Download HD Photo'}</span>
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="hd-thumb-foot">
+                            <div>
+                              <div className="hd-thumb-title">
+                                {media.photos.length} Original HD Photos Found
+                              </div>
+                              <div className="hd-thumb-sub">
+                                Tap any photo to save individually or download all in 1 click.
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              className="btn-primary sm"
+                              onClick={downloadAllPhotos}
+                              disabled={Boolean(photoBusyId)}
+                            >
+                              {photoBusyId === 'ALL' ? (
+                                <Loader2 size={15} className="spin" />
+                              ) : (
+                                <Download size={15} />
+                              )}
+                              <span>
+                                {photoBusyId === 'ALL'
+                                  ? 'Saving All...'
+                                  : `Save All (${media.photos.length})`}
+                              </span>
+                            </button>
+                          </div>
+
+                          <div className="photo-gallery-grid">
+                            {media.photos.map((ph, i) => {
+                              const busy = photoBusyId === (ph.id || `p_${i + 1}`);
+                              return (
+                                <div key={ph.id || i} className="photo-slide-card">
+                                  <div className="photo-slide-img-wrap">
+                                    <img
+                                      src={ph.url}
+                                      alt={`${media.title} — Photo ${i + 1}`}
+                                      referrerPolicy="no-referrer"
+                                    />
+                                    <span className="photo-slide-badge">#{i + 1}</span>
+                                  </div>
+                                  <div className="photo-slide-foot">
+                                    <span className="mono">{ph.label || 'HD'}</span>
+                                    <button
+                                      type="button"
+                                      className="save-pill"
+                                      onClick={() => downloadHdPhoto(ph, i + 1)}
+                                      disabled={Boolean(photoBusyId)}
+                                    >
+                                      {busy ? (
+                                        <Loader2 size={12} className="spin" />
+                                      ) : (
+                                        <Download size={12} />
+                                      )}
+                                      <span>{busy ? '...' : 'Save HD'}</span>
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  ) : activeMode === 'thumbnail' && media.thumbnail ? (
                     <div className="hd-thumb-panel">
                       <div className="hd-cover-stage">
                         <img
@@ -1187,6 +1625,9 @@ export default function App() {
           </div>
         </section>
 
+        {/* REEL & SHORTS 10s / 15s / 30s CLIP CUTTER STUDIO */}
+        <ReelSplitter />
+
         {/* LIVE DUAL-ROW SCROLLING RATING & REVIEW MARQUEE */}
         {publicConfig.show_feedback && (
           <ReviewMarquee
@@ -1202,7 +1643,7 @@ export default function App() {
             <div className="section-head">
               <div>
                 <span className="section-kicker">ALL-IN-ONE 3D PLATFORM SUITE</span>
-                <h2 className="section-title">12+ Major Platforms Supported</h2>
+                <h2 className="section-title">13+ Major Platforms Supported</h2>
               </div>
               <p className="section-sub">
                 Select any platform below to launch its dedicated downloader experience — unlimited
@@ -1372,12 +1813,18 @@ export default function App() {
         onOpenModal={(kind) => setModal(kind)}
       />
 
-      {/* PRIVACY & TERMS MODAL */}
+      {/* PRIVACY, TERMS & ANTI-ABUSE / DMCA MODAL */}
       {modal && (
         <div className="modal-backdrop" onClick={() => setModal(null)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head">
-              <h3>{modal === 'privacy' ? 'Privacy Policy' : 'Terms of Use'}</h3>
+              <h3>
+                {modal === 'privacy'
+                  ? 'Privacy Policy'
+                  : modal === 'dmca'
+                    ? 'Copyright & DMCA Policy'
+                    : 'Terms of Use & Anti-Abuse Policy'}
+              </h3>
               <button
                 type="button"
                 className="theme-toggle-btn"
@@ -1388,17 +1835,48 @@ export default function App() {
               </button>
             </div>
             {modal === 'privacy' ? (
-              <p className="modal-body">
-                <strong>{BRAND.fullName}</strong> operates on a strict zero-log policy. We do not
-                require accounts, never log your submitted URLs, and protect every transfer with a
-                cryptographic one-time session token. Temporary buffers are automatically purged.
-              </p>
+              <div className="modal-body">
+                <p>
+                  <strong>{BRAND.fullName}</strong> operates on a strict zero-log policy. We do not
+                  require user accounts, never store or sell your submitted links, and protect every
+                  download with a one-time cryptographic token.
+                </p>
+                <p style={{ marginTop: 10 }}>
+                  All video clipping in the <strong>Reel Clip Studio</strong> runs 100% locally
+                  inside your browser — your uploaded video files never leave your device.
+                </p>
+              </div>
+            ) : modal === 'dmca' ? (
+              <div className="modal-body">
+                <p>
+                  <strong>{BRAND.fullName}</strong> does not host, archive, or redistribute any
+                  copyrighted media on its servers. All media is streamed temporarily on demand from
+                  publicly accessible URLs submitted by users.
+                </p>
+                <p style={{ marginTop: 10 }}>
+                  If you are a rights holder and want a URL or domain restricted from processing,
+                  contact <strong>{BRAND.creator.name}</strong> directly via official Facebook
+                  profile for prompt action.
+                </p>
+              </div>
             ) : (
-              <p className="modal-body">
-                Please use {BRAND.fullName} strictly for media you own, created, or have permission
-                to download. Users are responsible for complying with copyright laws and platform
-                terms.
-              </p>
+              <div className="modal-body">
+                <p>
+                  <strong>1. Permitted Personal Use:</strong> Use {BRAND.fullName} strictly for
+                  content you own, created, have permission to save, or that falls under fair
+                  personal/educational offline use.
+                </p>
+                <p style={{ marginTop: 8 }}>
+                  <strong>2. Strict Anti-Abuse &amp; Bot Ban:</strong> Automated scraping, DDoS
+                  flooding, API hotlinking, bypassing our Human Anti-Bot Shield, or commercial
+                  piracy redistribution is strictly prohibited and automatically blocked.
+                </p>
+                <p style={{ marginTop: 8, fontFamily: 'var(--font-bn)' }}>
+                  <strong>৩. অপব্যবহার নিষেধাজ্ঞা:</strong> এই টুলটি শুধুমাত্র বৈধ ও ব্যক্তিগত
+                  ব্যবহারের জন্য। কোনো ধরনের কপিরাইট লঙ্ঘন, অটোমেটেড বট অ্যাটাক বা অবৈধ কাজে
+                  ব্যবহার সম্পূর্ণ নিষিদ্ধ।
+                </p>
+              </div>
             )}
           </div>
         </div>

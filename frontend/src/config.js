@@ -7,8 +7,7 @@ export const BRAND = {
     role: 'AI Specialist & Creative Builder',
     organization: 'ATS 25 Media & Marketing',
     location: 'Barisal, Bangladesh',
-    avatar: 'https://avatars.githubusercontent.com/u/253019100?v=4',
-    facebook: 'https://www.facebook.com/m.samiulfahim31',
+    facebook: 'https://www.facebook.com/SamiulXFahim',
   },
 };
 
@@ -41,11 +40,11 @@ export const PLATFORMS = [
   {
     id: 'instagram',
     name: 'Instagram',
-    tag: 'Reels & Stories',
+    tag: 'Reels & HD Photos',
     color: '#E1306C',
     bg: 'linear-gradient(135deg, #F58529 0%, #DD2A7B 48%, #8134AF 78%, #515BD4 100%)',
     hosts: ['instagram.com', 'instagr.am'],
-    example: 'https://www.instagram.com/reel/...',
+    example: 'https://www.instagram.com/p/... or /reel/...',
   },
   {
     id: 'pinterest',
@@ -54,6 +53,14 @@ export const PLATFORMS = [
     color: '#E60023',
     hosts: ['pinterest.com', 'pin.it'],
     example: 'https://www.pinterest.com/pin/...',
+  },
+  {
+    id: 'telegram',
+    name: 'Telegram',
+    tag: 'Public Videos & Media',
+    color: '#229ED9',
+    hosts: ['t.me', 'telegram.me', 'telegram.dog'],
+    example: 'https://t.me/channel/123',
   },
   {
     id: 'x',
