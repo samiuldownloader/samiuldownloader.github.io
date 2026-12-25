@@ -5,11 +5,11 @@ export const SEO_PAGES = {
     slug: '',
     path: '/',
     platformId: null,
-    badge: "Bangladesh's #1 Minimal 4K Downloader · সম্পূর্ণ বিজ্ঞাপনমুক্ত",
+    badge: '4K Ultra HD · Instant · Ad-Free',
     titleTop: 'Download Any Video in',
     titleAccent: '4K Ultra HD.',
     subtitleEn:
-      'Save YouTube Videos & Shorts, Facebook Reels, TikTok (No Watermark), Instagram & Pinterest in one click.',
+      'Save YouTube Videos & Shorts, Facebook Reels, TikTok (No Watermark), Instagram Videos & Photos, Telegram & Pinterest in one click.',
     subtitleBn: '১ ক্লিকে পেস্ট করুন — সেরা 4K কোয়ালিটিতে, সম্পূর্ণ ফ্রি ও বিজ্ঞাপন ছাড়াই সেভ করুন।',
     placeholder: 'Paste any video, reel, short, or pin link...',
     metaTitle:
@@ -127,24 +127,28 @@ export const SEO_PAGES = {
     slug: 'instagram-video-downloader',
     path: '/instagram-video-downloader/',
     platformId: 'instagram',
-    badge: 'Instagram Reels & Posts · Full HD',
-    titleTop: 'Instagram Reels & Video',
+    badge: 'Instagram Reels, Videos & Original HD Photos · Unlimited',
+    titleTop: 'Instagram Reels & Photo',
     titleAccent: 'HD Downloader.',
     subtitleEn:
-      'Download Instagram Reels, IGTV, and video posts in original vertical HD without installing any app.',
-    subtitleBn: 'কোনো অ্যাপ ছাড়াই ইনস্টাগ্রাম রিলস ও ভিডিও সরাসরি গ্যালারিতে ফুল HD-তে সেভ করুন।',
-    placeholder: 'https://www.instagram.com/reel/...',
-    metaTitle: 'Instagram Reels & Video Downloader HD Free — Samiul Downloader',
+      'Download Instagram Reels, Videos, Single HD Photos & Multi-Photo Carousels in maximum original resolution.',
+    subtitleBn: 'কোনো অ্যাপ ছাড়াই ইনস্টাগ্রাম রিলস, ভিডিও এবং অরিজিনাল ফুল HD ছবি আনলিমিটেড সেভ করুন।',
+    placeholder: 'https://www.instagram.com/reel/... or /p/... photo link',
+    metaTitle: 'Instagram Reels, Video & HD Photo Downloader Free Unlimited — Samiul Downloader',
     metaDescription:
-      'Download Instagram Reels and public Instagram videos in full HD MP4 free and unlimited. Zero ads, works on mobile and desktop.',
+      'Download Instagram Reels, Videos, single HD photos & multi-photo carousels in maximum original resolution free and unlimited. Zero ads.',
     keywords:
-      'Instagram Reels downloader HD, Instagram video saver free Bangladesh, ইনস্টাগ্রাম রিলস ডাউনলোডার, Samiul Downloader',
+      'Instagram Reels downloader HD, Instagram photo downloader HD, Instagram carousel downloader Bangladesh, ইনস্টাগ্রাম ছবি ও রিলস ডাউনলোডার, Samiul Downloader',
     ogImage: `${SITE_ORIGIN}/assets/og-showcase.png`,
-    ogImageAlt: 'Samiul Downloader Instagram Reels HD Video Downloader Preview',
+    ogImageAlt: 'Samiul Downloader Instagram Reels and Original HD Photo Downloader Preview',
     faqs: [
       {
+        q: 'Can I download Instagram Photos and Carousel slides in original HD?',
+        a: 'Yes! Paste any public Instagram photo or carousel post link (/p/...) to preview and save every photo in original maximum HD resolution — 100% unlimited.',
+      },
+      {
         q: 'Do I need to log into Instagram?',
-        a: 'No login required. Just copy any public Instagram Reel or video link and paste it above.',
+        a: 'No login required. Just copy any public Instagram Reel, video, or photo link and paste it above.',
       },
     ],
   },
@@ -170,6 +174,31 @@ export const SEO_PAGES = {
       {
         q: 'Does it support short pin.it links?',
         a: 'Yes! Both full pinterest.com/pin/ links and short pin.it links work automatically.',
+      },
+    ],
+  },
+  telegram: {
+    slug: 'telegram-video-downloader',
+    path: '/telegram-video-downloader/',
+    platformId: 'telegram',
+    badge: 'Telegram Public Videos & HD Media · Unlimited',
+    titleTop: 'Telegram Video & Media',
+    titleAccent: 'HD Downloader.',
+    subtitleEn:
+      'Download public Telegram channel videos and HD photos directly in MP4 and original image quality.',
+    subtitleBn: 'পাবলিক টেলিগ্রাম চ্যানেলের যেকোনো ভিডিও ও ছবি সরাসরি ফুল HD কোয়ালিটিতে ডাউনলোড করুন।',
+    placeholder: 'https://t.me/channel/123',
+    metaTitle: 'Telegram Video & Media Downloader Free HD (t.me) — Samiul Downloader',
+    metaDescription:
+      'Download public Telegram channel videos and photos in original HD MP4 completely free, ad-free & unlimited.',
+    keywords:
+      'Telegram video downloader, t.me video downloader online free, টেলিগ্রাম ভিডিও ডাউনলোডার, Samiul Downloader',
+    ogImage: `${SITE_ORIGIN}/assets/og-showcase.png`,
+    ogImageAlt: 'Samiul Downloader Telegram Video and Media HD Downloader Preview',
+    faqs: [
+      {
+        q: 'Which Telegram links are supported?',
+        a: 'Any public Telegram channel post link like https://t.me/channelname/123 works instantly and unlimited times.',
       },
     ],
   },
